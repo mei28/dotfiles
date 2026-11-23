@@ -58,15 +58,21 @@ block_info_raw=$(echo "$money_info" | cut -d '/' -f 3 | xargs)
 time_left=$(echo "$block_info_raw" | sed -n 's/.*(\(.*\)).*/\1/p')
 
 # RunCat Neo custom metrics card. statusLine allows a single command, so the
-# upstream sample is fed the same payload here. It diverges from upstream only in
-# pct()/time_left() (rate limit rows carry a reset countdown) and the local
+# upstream sample is fed the same payload here. It diverges from upstream in
+# pct()/time_left() (rate limit rows carry a reset countdown), the local
 # today-cost calc (token usage priced at the Claude API tier each model maps to),
-# so re-syncing means re-applying those hunks.
+# and main(): the top level is wrapped so its functions import cleanly, and a
+# payload that is not JSON fails instead of rendering an empty card. Re-syncing
+# means re-applying those hunks.
 # Its stdout (the model name) is dropped; the status line below is ours.
 # Today's cost is the locally-calculated value written to the JSON card above.
 RUNCAT_OUT="${RUNCAT_OUT_FILE:-$HOME/.claude/runcat-usage.json}"
-printf '%s' "$input" | "$HOME/dotfiles/.claude/runcat-statusline.py" >/dev/null
-today_cost=$(jq -r '.metricsBarValue // empty' "$RUNCAT_OUT" 2>/dev/null)
+# A failed run leaves the previous card in place; show ERR, not its stale cost.
+if printf '%s' "$input" | "$HOME/dotfiles/.claude/runcat-statusline.py" >/dev/null; then
+    today_cost=$(jq -r '.metricsBarValue // empty' "$RUNCAT_OUT" 2>/dev/null)
+else
+    today_cost="ERR"
+fi
 today_info="${today_cost} today"
 
 RATE_DISPLAY=""

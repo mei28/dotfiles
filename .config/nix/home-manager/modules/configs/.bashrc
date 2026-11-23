@@ -749,8 +749,10 @@ if type bun &> /dev/null; then
 fi
 
 if type bun &> /dev/null; then
-    alias ccu='bun x ccusage'
-    alias ccl='bun x ccusage blocks --live'
+    # @latest, like the status line, so both report the same ccusage version.
+    # ccusage 20 dropped `blocks --live`; --active prints the current block once.
+    alias ccu='bun x ccusage@latest'
+    alias ccl='bun x ccusage@latest blocks --active'
 fi
 
 # エディタは無条件に設定する。

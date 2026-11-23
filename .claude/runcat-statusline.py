@@ -70,40 +70,79 @@ def _row_tier(model_cell):
 
 
 def fetch_tiers():
-    """Fetch Anthropic's prompt-caching pricing page and return a {tier: (in, out,
-    cache_write_5m, cache_read)} dict. Raises on fetch or parse failure — no
-    fallback, so a broken page surfaces immediately rather than billing silently
-    with stale numbers."""
+    """Fetch Anthropic's prompt-caching pricing page and return {tier: {field: USD
+    per MTok}}. Raises on fetch or parse failure — no fallback, so a broken page
+    surfaces immediately rather than billing silently with stale numbers."""
     req = urllib.request.Request(PRICING_URL, headers={"User-Agent": "runcat-statusline/1.0"})
     html = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "replace")
+    return parse_tiers(html)
+
+
+# Pricing-table column header -> price field. Columns are located by header text,
+# not position: the page once reordered them and every cell still parsed as a
+# price, so positional reads mispriced output and cache tokens without an error.
+_MODEL_HEADER = "Name"
+_PRICE_HEADERS = {
+    "Input": "input",
+    "Output": "output",
+    "5m writes": "cache_write_5m",
+    "1h writes": "cache_write_1h",
+    "Hits and refreshes": "cache_read",
+}
+
+
+def _cell_text(cell):
+    return re.sub(r"<[^>]+>", "", cell).strip()
+
+
+def parse_tiers(html):
+    """Parse the pricing page HTML into {tier: {field: USD per MTok}}. Raises
+    ValueError when no table carries every expected header or a tier is missing."""
+    for table in re.findall(r"<table[^>]*>(.*?)</table>", html, re.DOTALL):
+        rows = re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.DOTALL)
+        for i, row in enumerate(rows):
+            header = [_cell_text(c) for c in re.findall(r"<th[^>]*>(.*?)</th>", row, re.DOTALL)]
+            if all(h in header for h in [_MODEL_HEADER, *_PRICE_HEADERS]):
+                return _parse_price_rows(rows[i + 1:], header)
+    raise ValueError(f"pricing page has no table headed {[_MODEL_HEADER, *_PRICE_HEADERS]}")
+
+
+def _parse_price_rows(rows, header):
+    col = {h: header.index(h) for h in [_MODEL_HEADER, *_PRICE_HEADERS]}
     tiers = {}
-    # The page renders the pricing table as <tr><td>Model</td><td>$in / MTok</td>...
-    # Columns: model, base input, 5m cache write, 1h cache write, cache read, output.
-    for m in re.finditer(r"<tr[^>]*>(.*?)</tr>", html, re.DOTALL):
-        cells = re.findall(r"<td[^>]*>(.*?)</td>", m.group(1), re.DOTALL)
-        if len(cells) != 6:
+    for row in rows:
+        cells = [_cell_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL)]
+        # A rowspan continuation (Haiku's over-100k-token prices) has no model
+        # cell, so it is skipped and the model's first row sets its prices.
+        if len(cells) != len(header):
             continue
-        text = [re.sub(r"<[^>]+>", "", c).strip() for c in cells]
-        tier = _row_tier(text[0])
+        tier = _row_tier(cells[col[_MODEL_HEADER]])
         if tier is None or tier in tiers:
             continue
-        tiers[tier] = (_parse_price(text[1]), _parse_price(text[5]), _parse_price(text[2]), _parse_price(text[4]))
+        tiers[tier] = {field: _parse_price(cells[col[h]]) for h, field in _PRICE_HEADERS.items()}
     missing = [t for t in _TIER_PRIORITY if t not in tiers]
     if missing:
         raise ValueError(f"pricing page missing tiers: {missing}")
     return tiers
 
 
+def _cache_holds_every_price(cached_tiers):
+    # Caches written before prices were keyed by field hold positional lists
+    # (with the misread column order); they fail this check and are refetched.
+    fields = set(_PRICE_HEADERS.values())
+    return all(isinstance(cached_tiers.get(t), dict) and set(cached_tiers[t]) == fields for t in _TIER_PRIORITY)
+
+
 def load_tiers():
-    """Return {tier: (in, out, cache_write_5m, cache_read)}, refreshing the on-disk
-    cache when older than PRICE_TTL_SECONDS."""
+    """Return {tier: {field: USD per MTok}}, refreshing the on-disk cache when it is
+    older than PRICE_TTL_SECONDS or lacks a tier or price field."""
     if PRICE_CACHE.exists():
         cache = json.loads(PRICE_CACHE.read_text(encoding="utf-8"))
         age = datetime.now(timezone.utc).timestamp() - cache.get("fetchedAt", 0)
-        if age < PRICE_TTL_SECONDS and all(t in cache.get("tiers", {}) for t in _TIER_PRIORITY):
-            return {t: tuple(cache["tiers"][t]) for t in _TIER_PRIORITY}
+        if age < PRICE_TTL_SECONDS and _cache_holds_every_price(cache.get("tiers", {})):
+            return {t: cache["tiers"][t] for t in _TIER_PRIORITY}
     tiers = fetch_tiers()
-    payload = {"fetchedAt": int(datetime.now(timezone.utc).timestamp()), "tiers": {t: list(tiers[t]) for t in _TIER_PRIORITY}}
+    payload = {"fetchedAt": int(datetime.now(timezone.utc).timestamp()), "tiers": {t: tiers[t] for t in _TIER_PRIORITY}}
     PRICE_CACHE.parent.mkdir(parents=True, exist_ok=True)
     PRICE_CACHE.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     return tiers
@@ -168,77 +207,96 @@ def today_cost_local():
     Reads ccusage daily --offline --json (local logs only, ~0.8s) and prices
     tokens at the live Anthropic rates (cached 24h). Returns a USD float, or
     None when today's usage data is empty / ccusage is unavailable.
-    Raises on a price-fetch/parse failure so the status line surfaces it
-    rather than billing silently with stale numbers.
+    Raises on a price-fetch/parse failure, or a ccusage row missing a token
+    field, so the status line surfaces it rather than billing silently with
+    wrong numbers.
     """
     tiers = load_tiers()
     try:
         out = subprocess.run(
             ["bun", "x", "ccusage@latest", "daily", "--offline", "--json"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, check=True,
         )
         daily = json.loads(out.stdout).get("daily", [])
     except (subprocess.SubprocessError, json.JSONDecodeError):
         return None
-    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return cost_for_day(daily, today_period(), tiers)
+
+
+def today_period():
+    """Today's local date as YYYY-MM-DD. ccusage groups daily rows by the system
+    timezone, so a UTC date would select yesterday's row until UTC catches up."""
+    return datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+
+
+def cost_for_day(daily, day, tiers):
+    """Price the token counts of the ccusage daily row whose period is `day`."""
     total = 0.0
     for entry in daily:
-        if entry.get("period") != today_str:
+        if entry.get("period") != day:
             continue
         for m in entry.get("modelBreakdowns", []):
             tier = tiers.get(tier_for(m.get("modelName", "")))
             if tier is None:
                 continue
-            in_p, out_p, cc_p, cr_p = tier
-            total += m.get("inputTokens", 0) / 1e6 * in_p
-            total += m.get("outputTokens", 0) / 1e6 * out_p
-            total += m.get("cacheCreationTokens", 0) / 1e6 * cc_p
-            total += m.get("cacheReadTokens", 0) / 1e6 * cr_p
+            # cacheCreationTokens counts both TTLs; the 1h share bills at a higher rate.
+            write_1h = m["cacheCreation1hTokens"]
+            write_5m = m["cacheCreationTokens"] - write_1h
+            total += (
+                m["inputTokens"] * tier["input"]
+                + m["outputTokens"] * tier["output"]
+                + write_5m * tier["cache_write_5m"]
+                + write_1h * tier["cache_write_1h"]
+                + m["cacheReadTokens"] * tier["cache_read"]
+            ) / 1e6
     return total
 
 
-try:
+def main():
     payload = json.load(sys.stdin)
-    if not isinstance(payload, dict):
-        payload = {}
-except Exception:
-    payload = {}
 
-model = (payload.get("model") or {}).get("display_name") or "Claude Code"
-ctx = (payload.get("context_window") or {}).get("used_percentage")
-rate_limits = payload.get("rate_limits") or {}
-five_hour = rate_limits.get("five_hour") or {}
-seven_day = rate_limits.get("seven_day") or {}
+    model = (payload.get("model") or {}).get("display_name") or "Claude Code"
+    ctx = (payload.get("context_window") or {}).get("used_percentage")
+    rate_limits = payload.get("rate_limits") or {}
+    five_hour = rate_limits.get("five_hour") or {}
+    seven_day = rate_limits.get("seven_day") or {}
 
-today_cost = None
-today_cost_err = None
-try:
-    today_cost = today_cost_local()
-except Exception as exc:  # price fetch/parse failure — surface, don't swallow
-    today_cost_err = f"ERR:{type(exc).__name__}"
-session_cost = (payload.get("cost") or {}).get("total_cost_usd")
+    today_cost = None
+    today_cost_err = None
+    try:
+        today_cost = today_cost_local()
+    # Catch-all on purpose: any failure becomes an ERR value on the card. A narrower
+    # catch would let an unexpected error kill the script, and the status line would
+    # then keep showing the previous run's card with no sign that it is stale.
+    except Exception as exc:  # noqa: BLE001
+        today_cost_err = f"ERR:{type(exc).__name__}"
+    session_cost = (payload.get("cost") or {}).get("total_cost_usd")
 
-snapshot = {
-    "title": "Claude Code",
-    "symbol": "staroflife",
-    "metrics": [m for m in [
-        {"title": "Model", "formattedValue": model},
-        pct("Context", ctx),
-        {"title": "Today", "formattedValue": today_cost_err or (f"${today_cost:.2f}" if today_cost is not None else None)} if (today_cost is not None or today_cost_err) else None,
-        {"title": "Session", "formattedValue": f"${session_cost:.2f}"} if session_cost is not None else None,
-        pct("5h", five_hour.get("used_percentage"), five_hour.get("resets_at")),
-        pct("7d", seven_day.get("used_percentage"), seven_day.get("resets_at")),
-    ] if m is not None],
-    "lastUpdatedDate": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-}
-bar = today_cost_err or (f"${today_cost:.2f}" if today_cost is not None else None) or (f"{ctx:g}%" if ctx is not None else None)
-if bar is not None:
-    snapshot["metricsBarValue"] = bar
+    snapshot = {
+        "title": "Claude Code",
+        "symbol": "staroflife",
+        "metrics": [m for m in [
+            {"title": "Model", "formattedValue": model},
+            pct("Context", ctx),
+            {"title": "Today", "formattedValue": today_cost_err or (f"${today_cost:.2f}" if today_cost is not None else None)} if (today_cost is not None or today_cost_err) else None,
+            {"title": "Session", "formattedValue": f"${session_cost:.2f}"} if session_cost is not None else None,
+            pct("5h", five_hour.get("used_percentage"), five_hour.get("resets_at")),
+            pct("7d", seven_day.get("used_percentage"), seven_day.get("resets_at")),
+        ] if m is not None],
+        "lastUpdatedDate": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    bar = today_cost_err or (f"${today_cost:.2f}" if today_cost is not None else None) or (f"{ctx:g}%" if ctx is not None else None)
+    if bar is not None:
+        snapshot["metricsBarValue"] = bar
 
-OUT.parent.mkdir(parents=True, exist_ok=True)
-fd, tmp = tempfile.mkstemp(prefix=".runcat-", dir=str(OUT.parent))
-with os.fdopen(fd, "w", encoding="utf-8") as f:
-    json.dump(snapshot, f, ensure_ascii=False)
-os.replace(tmp, OUT)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".runcat-", dir=str(OUT.parent))
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(snapshot, f, ensure_ascii=False)
+    os.replace(tmp, OUT)
 
-print(model)
+    print(model)
+
+
+if __name__ == "__main__":
+    main()
