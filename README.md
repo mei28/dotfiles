@@ -126,6 +126,7 @@ curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix 
 ```bash
 just bootstrap babalab-mac       # Home Manager
 just bootstrap-darwin babalab-mac  # nix-darwin
+just herdr-sounds                # herdr の通知音を macOS 標準サウンドから生成
 ```
 
 ### Linux デスクトップ (mei-ubuntu)
@@ -195,7 +196,7 @@ source ~/.bashrc
 ### ホスト操作 (引数にホスト名を指定)
 
 ```bash
-just update babalab-mac        # Home Manager 適用
+just update babalab-mac        # Home Manager 適用 (macOS では herdr の通知音が無ければ生成)
 just update-darwin babalab-mac # nix-darwin 適用 (macOS のみ)
 just update-all babalab-mac    # flake 更新 + home + darwin
 just build babalab-mac         # 適用せずビルド確認

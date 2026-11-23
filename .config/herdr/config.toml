@@ -252,6 +252,12 @@ enabled = true
 # path = "sounds/notification.mp3"   # one mp3 file for all sound notifications
 # done_path = "sounds/done.mp3"      # overrides only finished notifications
 # request_path = "sounds/request.mp3" # overrides only needs-attention notifications
+#
+# These mp3s are not committed: `just herdr-sounds` converts them from macOS
+# system sounds on each Mac. Linux hosts have no such source, so herdr reports
+# the files as missing there and plays its built-in sounds instead.
+done_path = "sounds/glass.mp3"
+request_path = "sounds/submarine.mp3"
 
 # Per-agent overrides: default | on | off
 # By default, droid is muted.

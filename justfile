@@ -23,7 +23,7 @@ update-flake:
   nix flake update
 
 # Apply Home Manager configuration for a host
-update host:
+update host: && _herdr-sounds-if-missing
   @echo "Updating Home Manager config for {{host}}..."
   home-manager switch --flake .#{{host}} --impure
 
@@ -77,6 +77,28 @@ setup-claude-plugins:
   @claude plugin list 2>/dev/null | grep -q "nvidia-kaggle@nvidia-kaggle" || \
     claude plugin install nvidia-kaggle@nvidia-kaggle --scope user
   @echo "Claude plugins installed. Verify: claude plugin list"
+
+
+# ========================================
+# Herdr
+# ========================================
+# Mirrors herdr's config_dir(): $XDG_CONFIG_HOME/herdr, else ~/.config/herdr.
+herdrSoundsDir := env_var_or_default("XDG_CONFIG_HOME", env_var("HOME") + "/.config") + "/herdr/sounds"
+herdrDoneSound := herdrSoundsDir + "/glass.mp3"
+herdrRequestSound := herdrSoundsDir + "/submarine.mp3"
+
+# Generated, not committed: this repo is public and the sounds are Apple's.
+# Convert the macOS system sounds that config.toml's [ui.sound] points at.
+herdr-sounds:
+  mkdir -p "{{herdrSoundsDir}}"
+  ffmpeg -y -loglevel error -i /System/Library/Sounds/Glass.aiff -codec:a libmp3lame -q:a 2 "{{herdrDoneSound}}"
+  ffmpeg -y -loglevel error -i /System/Library/Sounds/Submarine.aiff -codec:a libmp3lame -q:a 2 "{{herdrRequestSound}}"
+  @echo "herdr sounds ready. Verify: herdr config check"
+
+# Run after `update` so a new Mac gets the sounds without a separate step.
+# Skipped on Linux: there is no /System/Library/Sounds to convert from.
+_herdr-sounds-if-missing:
+  @if [ "$(uname -s)" = Darwin ] && { [ ! -f "{{herdrDoneSound}}" ] || [ ! -f "{{herdrRequestSound}}" ]; }; then "{{just_executable()}}" --justfile "{{justfile()}}" herdr-sounds; fi
 
 
 # ========================================

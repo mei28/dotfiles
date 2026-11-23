@@ -91,7 +91,7 @@ package-lock.json
 .config/karabiner/automatic_backups/
 
 # =============================================================================
-# Herdr (実行時ログ・ソケット・セッション状態を除外、config.tomlのみ管理)
+# Herdr (実行時ログ・ソケット・セッション状態・生成したサウンドを除外、config.tomlのみ管理)
 # =============================================================================
 .config/herdr/*.log
 .config/herdr/*.log.*
@@ -101,6 +101,9 @@ package-lock.json
 .config/herdr/release-notes.json
 .config/herdr/sessions/
 .config/herdr/.plugins.lock
+# Converted from macOS system sounds by `just herdr-sounds`; Apple's sounds
+# must not be redistributed through this public repo.
+.config/herdr/sounds/
 
 # =============================================================================
 # Nix/Home Manager
