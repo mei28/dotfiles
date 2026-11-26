@@ -1,0 +1,56 @@
+-- Key bindings, following ~/.config/wezterm: its keys.lua and WezTerm's defaults.
+-- ctrl+q is the leader, as in WezTerm. ctrl+b stays free for tmux and Herdr
+-- running inside Rex.
+--
+-- Not bound, because Rex has no matching action:
+--   ctrl+q b / n                        RotatePanes
+--   ctrl+q 0 / 9                        PaneSelect (activate / swap with active)
+--   ctrl+q z                            copy the previous command and its output
+--   shift+up/down, shift+pageup/down    ScrollByLine / ScrollByPage outside copy mode
+--   ctrl+u                              toggle the background opacity
+--   cmd+alt+right click                 rename the tab (Rex keys have no mouse buttons)
+
+-- Pressing the leader twice sends ctrl+q to the program.
+rex.bind("ctrl+q>ctrl+q", "pane.send_key", { key = "ctrl+q" })
+
+-- Panes
+rex.bind("ctrl+q>\\", "pane.split", { direction = "right" })
+rex.bind("ctrl+q>-", "pane.split", { direction = "down" })
+rex.bind("ctrl+q>x", "pane.close")
+rex.bind("ctrl+q>h", "pane.focus", { direction = "left" })
+rex.bind("ctrl+q>left", "pane.focus", { direction = "left" })
+rex.bind("ctrl+q>l", "pane.focus", { direction = "right" })
+rex.bind("ctrl+q>right", "pane.focus", { direction = "right" })
+rex.bind("ctrl+q>k", "pane.focus", { direction = "up" })
+rex.bind("ctrl+q>up", "pane.focus", { direction = "up" })
+rex.bind("ctrl+q>j", "pane.focus", { direction = "down" })
+rex.bind("ctrl+q>down", "pane.focus", { direction = "down" })
+
+-- ctrl+q r enters resize_pane; escape or q leaves it.
+rex.bind("ctrl+q>r", "client.mode.enter", { name = "resize_pane" })
+rex.bind("resize_pane/h", "pane.resize", { amount = 1, direction = "left" })
+rex.bind("resize_pane/j", "pane.resize", { amount = 1, direction = "down" })
+rex.bind("resize_pane/k", "pane.resize", { amount = 1, direction = "up" })
+rex.bind("resize_pane/l", "pane.resize", { amount = 1, direction = "right" })
+rex.bind("resize_pane/left", "pane.resize", { amount = 1, direction = "left" })
+rex.bind("resize_pane/down", "pane.resize", { amount = 1, direction = "down" })
+rex.bind("resize_pane/up", "pane.resize", { amount = 1, direction = "up" })
+rex.bind("resize_pane/right", "pane.resize", { amount = 1, direction = "right" })
+rex.bind("resize_pane/escape", "client.mode.exit")
+rex.bind("resize_pane/q", "client.mode.exit")
+
+-- WezTerm sends SendString("\n"); LF is the character ctrl+j sends.
+rex.bind("shift+enter", "pane.send_key", { key = "ctrl+j" })
+
+-- WezTerm defaults that differ from Rex's. Each line replaces the Rex default named after it.
+rex.bind("cmd+r", "client.config.reload") -- refresh the session list
+rex.bind("cmd+n", "client.window.new") -- new session
+rex.bind("shift+cmd+n", "session.new") -- new window
+
+-- Rex splits the pane on cmd+enter; WezTerm binds nothing there, so the key goes to the program.
+rex.unbind("cmd+enter")
+
+-- WezTerm's ctrl+shift defaults for the actions keys.lua gives no leader key.
+rex.bind("ctrl+shift+z", "pane.zoom")
+rex.bind("ctrl+shift+x", "pane.copy_mode.enter")
+rex.bind("ctrl+shift+p", "client.palette.toggle")
