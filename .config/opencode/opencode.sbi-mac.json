@@ -7,9 +7,9 @@
   // babalab-mac には自前サーバ (glm / kimi) が無いため、このファイルは読ませない。
   // env を export しないホストでは provider も mcp もロードされない。
 
-  // 既定モデル。build agent が Claude Code 代行主軸で回す。検索能力を含め Kimi K3 が
-  // Claude Code に最も近いため、既定は kimi-k3 に置く。
-  "model": "kadode/kimi-k3",
+  // 既定モデル。build agent が Claude Code 代行主軸で回す。検索能力を含め Kimi K3 系が
+  // Claude Code に最も近いため、既定は kimi-k3.1-pro に置く。
+  "model": "kadode/kimi-k3.1-pro",
 
   // 軽量タスク（タイトル生成等）のモデル。未設定だと built-in の "opencode" provider
   // が認証情報ありで自動ロードされ、gpt-nano 等の社外クラウドへ飛ぶリスクがある。
@@ -26,8 +26,10 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "Kadode (Internal)",
       "options": {
-        "baseURL": "https://kadode.om-dev.sbintuitions.com:8000/v1",
-        // 秘密を config に直書きしない。実値は hosts/sbi-mac.nix の KADODE_TOKEN で与える。
+        // "baseURL": "https://kadode.om-dev.sbintuitions.com:8000/v1",
+        "baseURL": "https://kadode.cdn.sbintuitions.co.jp/v1",
+        // 秘密を config に直書きしない。実値は ~/.bashrc.local の opencode ラッパーが
+        // 起動のたびに kadode refresh で取得して KADODE_TOKEN に渡す。
         // VPN 経由は dummy、Cloudflare Access 経由は実トークンを env に置く。
         "apiKey": "{env:KADODE_TOKEN}"
       },
@@ -72,8 +74,18 @@
             "max": { "reasoningEffort": "max" }
           }
         },
+        // kimi-k3 は 2026-11-30 に提供停止。それまでの移行用に残す。
         "kimi-k3": {
           "name": "Kimi K3",
+          "options": { "reasoningEffort": "high" },
+          "variants": {
+            "low": { "reasoningEffort": "low" },
+            "high": { "reasoningEffort": "high" },
+            "max": { "reasoningEffort": "max" }
+          }
+        },
+        "kimi-k3.1-pro": {
+          "name": "Kimi K3.1 Pro",
           "options": { "reasoningEffort": "high" },
           "variants": {
             "low": { "reasoningEffort": "low" },

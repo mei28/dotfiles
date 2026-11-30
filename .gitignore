@@ -144,3 +144,4 @@ result
 **/settings.local.json
 .tmp
 .bonsai/
+test
