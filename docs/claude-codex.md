@@ -71,12 +71,13 @@ codex-cli 0.159.1 にこのサブコマンドがなく、起動に失敗し続�
 自動実行レーンでは `approval_policy=never` を明示し、承認待ちで止まらないようにする。
 
 Claude が監督レーンに作業を振る場合は、ユーザーが別ペインへ貼り付けられる起動コマンドを提示する。
-起動後は `/resume` で `.tmp/progress.md` から再開し、Claude へ戻す前に `/handoff` で `.tmp/progress.md` を更新する。
+起動したら、Codex に `.tmp/progress.md` を読んで続けるよう頼む。
+Claude へ戻す前には、Codex に `.tmp/progress.md` の Done / Next / Open を更新させる。
 
 ```bash
 codex -p shared -a on-request
-# 起動後: /resume
-# Claude へ戻す前: /handoff
+# 起動後: 「.tmp/progress.md を読んで続けて」と頼む
+# Claude へ戻す前: 「.tmp/progress.md を更新して」と頼む
 ```
 
 ### herdr や Rex の中での監督レーン
@@ -84,12 +85,12 @@ codex -p shared -a on-request
 herdr か Rex の中で Claude Code が動いているときは、`codex-implement` スキルが監督レーンを自動で開く。
 隣にペインを開いて Codex を起動し、計画を書いたファイルを読ませ、状態を見守って、承認待ちになったら利用者に知らせる。
 環境ごとのコマンドは `niwashi` スキルの参照ファイル（`.claude/skills/niwashi/references/{herdr,rex}.md`）にあり、並列作業と共有している。
-Rex で見守れるのは、Codex が OSC 7501 で状態を報告する場合だけである。
-Codex の実行ファイルには報告の処理が入っているが、実際に報告するかはまだ確かめていない。
+Rex がエージェントの状態を知るのは、エージェントが OSC 7501 で報告したときだけである。
+Codex 0.171.0 はこの報告をするので、Rex でも見守れる（2026-12-08 に確かめた）。
 
-Codex 0.142.3 では、`.codex/prompts` のカスタム prompt が slash command として動かなかった。
-`/resume` は組み込みのセッション選択と衝突し、`/handoff` は未認識になった。
-いまの 0.171.0 で動くかは確かめていないので、監督レーンでは計画をファイルで渡し、終わったら Claude 側で `git diff` を読んで `.tmp/progress.md` を更新する。
+Codex 0.171.0 は、`.codex/prompts` のカスタム prompt を読み込まない（2026-12-08 に確かめた）。
+`/` の一覧にも `/presets` にも出てこず、`/resume` は組み込みの「保存した会話の再開」だけを指す。
+そのため監督レーンでは計画をファイルで渡し、終わったら Claude 側で `git diff` を読んで `.tmp/progress.md` を更新する。
 
 ## Claude → Codex（Claude 主導で実装/レビューを委譲）
 
@@ -110,7 +111,7 @@ codex exec -p shared -c approval_policy=never --json -o .tmp/codex-exec.jsonl "I
 
 # 監督レーン。別ペインで起動し、TUI の承認を使う。
 codex -p shared -a on-request
-# 起動後: /resume
+# 起動後: 「.tmp/progress.md を読んで続けて」と頼む
 
 # レビュー。専用サブコマンドは read-only。
 codex review --uncommitted "End with APPROVED/WARNING/BLOCKED."
@@ -138,11 +139,9 @@ codex -p shared        # TUI 起動。~/.codex/AGENTS.md と repo の AGENTS.md 
 codex mcp list         # claude サーバが enabled であること
 ```
 
-Codex 内の slash commands（`~/.codex/prompts/` 由来。`/` メニューに表示）:
-
-- `/resume`: `.tmp/progress.md` と計画を読んで続行する。
-- `/review`: 現在の diff を構造化レビューする。
-- `/handoff`: Claude へ戻すため `.tmp/progress.md` を更新する。
+Codex 0.171.0 は `~/.codex/prompts/` の `resume`、`review`、`handoff` を slash command として読み込まない。
+同じことを Codex に直接頼む（`.tmp/progress.md` を読んで続ける、現在の diff をレビューする、`.tmp/progress.md` を更新する）。
+レビューは `codex review` サブコマンドでも行える。
 
 ## フォールバック運用（上限が近づいたら切り替え）
 
@@ -153,12 +152,11 @@ Codex 内の slash commands（`~/.codex/prompts/` 由来。`/` メニューに�
 
 手順:
 
-1. 現在のツールで引き継ぎノートを作る（Claude → `/handoff` スキル / Codex → `/handoff` プロンプト）。
-2. 別ペインで反対のツールを起動する。
-   - Codex で再開: `codex -p shared` → `/resume`。
-   - 監督と承認が要る場合: `codex -p shared -a on-request` → `/resume`。
-   - Claude で再開: `claude` 起動後、最初に `.tmp/progress.md` を読ませる。
-3. 完了したら元のツールに戻る（同じく `/handoff` → 起動 → 再開）。
+1. 現在のツールで引き継ぎノートを作る（Claude なら `handoff` スキル、Codex なら `.tmp/progress.md` の更新を頼む）。
+2. 別ペインで反対のツールを起動し、最初に `.tmp/progress.md` を読ませる。
+   - Codex で再開: `codex -p shared`。監督と承認が要る場合は `codex -p shared -a on-request`。
+   - Claude で再開: `claude`。
+3. 完了したら、同じ手順で元のツールに戻る。
 
 `.tmp/progress.md` の書式:
 
@@ -181,7 +179,7 @@ Codex 内の slash commands（`~/.codex/prompts/` 由来。`/` メニューに�
 | `.claude/skills/{codex-implement,codex-review}/` | Claude から Codex へ委譲するスキル |
 | `.claude/skills/{antigravity-implement,antigravity-review}/` | Claude から Antigravity CLI へ委譲するスキル |
 | `.claude/skills/handoff/` | 引き継ぎノート作成スキル（三ツール共通） |
-| `.codex/prompts/{resume,review,handoff}.md` | Codex の slash commands（`~/.codex/prompts` へ symlink） |
+| `.codex/prompts/{resume,review,handoff}.md` | 旧 Codex の slash commands（`~/.codex/prompts` へ symlink）。0.171.0 では読み込まれない |
 | `.codex/shared.config.toml` | symlink 管理する Codex profile v2。`codex -p shared` で有効化 |
 | `.codex/config.toml.example` | base config の役割メモ。codex には読み込まれない |
 | `~/.codex/AGENTS.md` | `.claude/AGENTS.md` への symlink（共有） |

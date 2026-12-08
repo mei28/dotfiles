@@ -12,6 +12,9 @@
 #   starting  a program is in front but has not reported a status yet
 #   idle | working | done | blocked | error   the status the agent reported (OSC 7501)
 #
+# Every rex call passes -s: rex looks for a block only in the caller's own session otherwise,
+# even given a full block id, and niwashi runs its agents in a session of their own.
+#
 # A status record counts only while its owner is the block's foreground process. Rex keeps
 # the last record after the program exits, so a record whose owner left is stale.
 #
@@ -91,8 +94,8 @@ for name in wanted:
         print(f"{name}\tmissing\t-")
         continue
     block = blocks[0]
-    foreground = rex("block", "call", "-b", block, "process")["foreground"]
-    live = [r for r in rex("block", "call", "-b", block, "program_status")["records"]
+    foreground = rex("block", "call", "-s", session, "-b", block, "process")["foreground"]
+    live = [r for r in rex("block", "call", "-s", session, "-b", block, "program_status")["records"]
             if (r.get("owner") or {}).get("pid") == foreground["pid"]]
     if live:
         status = live[0]["state"]

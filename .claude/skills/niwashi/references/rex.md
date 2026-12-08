@@ -19,13 +19,17 @@ Rex learns an agent's status only when the agent reports it with OSC 7501. These
 | kind | command | reports as |
 |---|---|---|
 | claude | `claude` | `claude-code` |
-| codex | `codex` | not yet seen in a live run; confirm before relying on it |
+| codex | `codex` | `codex` (confirmed with codex-cli 0.171.0) |
 
 Any other kind (opencode, agy, pi, ...): stop and tell the user to run this batch inside herdr.
 To add a kind, give it a status reporter (for example an opencode plugin that writes OSC 7501),
 confirm it in a live run, and add a row here.
 
 ## Names and layout
+
+Pass `-s "$SESSION"` to every command that takes a block (`send`, `send-key`, `capture`,
+`block call`, `block rename`). Without it, rex looks for the block only in the caller's own
+session and fails with `block target not found`, even given a full block id.
 
 One Rex session per niwashi run, labeled `niwashi-<slug>`. One tab (window) per worktree,
 labeled with the branch, and the terminal block in that tab carries the same label.
@@ -72,19 +76,29 @@ Check that no other block in the session already has the label `$NAME`.
 ## start
 
 ```bash
-rex send -b "$BLOCK" "$COMMAND" && rex send-key -b "$BLOCK" enter    # COMMAND from the kinds table
+rex send -s "$SESSION" -b "$BLOCK" "$COMMAND" && rex send-key -s "$SESSION" -b "$BLOCK" enter    # COMMAND from the kinds table
 ~/.claude/skills/niwashi/scripts/rex-status.sh --registered --session "$SESSION" "$NAME"
 ```
 
-The agent runs inside the tab's shell, so the tab survives Ctrl-Z or the agent exiting. A
-folder-trust prompt in a fresh worktree can come before the agent reports anything: then
-`--registered` times out with the name still `starting`. Read the screen and hand the prompt
-to the user.
+The agent runs inside the tab's shell, so the tab survives Ctrl-Z or the agent exiting.
+
+Before the first brief, the agent has to be idle:
+
+```bash
+~/.claude/skills/niwashi/scripts/rex-status.sh --wait --timeout 60 --session "$SESSION" "$NAME"
+```
+
+Claude Code in a fresh worktree first asks whether to trust the folder, with "No, exit"
+preselected. It reports that as `blocked` (kind `permission`, message "trust this folder"),
+so `--registered` succeeds and `--wait` exits 3. Hand the prompt to the user and wait again.
+Never send a line while the agent is blocked: `rex send` types into the dialog, and the Enter
+after it picks the selected option, which here exits the agent.
 
 ## send: one line
 
 ```bash
-rex send -b "$BLOCK" "Read .tmp/niwashi/brief.md and follow it." && rex send-key -b "$BLOCK" enter
+rex send -s "$SESSION" -b "$BLOCK" "Read .tmp/niwashi/brief.md and follow it." &&
+  rex send-key -s "$SESSION" -b "$BLOCK" enter
 ```
 
 `rex send` types the text into whatever runs in the block, even an approval dialog. Check
@@ -93,13 +107,13 @@ rex send -b "$BLOCK" "Read .tmp/niwashi/brief.md and follow it." && rex send-key
 ## read
 
 ```bash
-rex capture -b "$BLOCK" --trim --unwrap | tail -n 120
+rex capture -s "$SESSION" -b "$BLOCK" --trim --unwrap | tail -n 120
 ```
 
 ## keys: relay an answer the user asked you to send
 
 ```bash
-rex send-key -b "$BLOCK" <key>...     # e.g. enter, escape, down
+rex send-key -s "$SESSION" -b "$BLOCK" <key>...     # e.g. enter, escape, down
 ```
 
 ## status

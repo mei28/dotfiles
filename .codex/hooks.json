@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/codex-hook.js\"",
+            "command": "bash -c 'exec \"$HOME/.claude/hooks/clawd-hook.sh\" codex-hook.js'",
             "timeout": 600,
             "type": "command"
           }
@@ -15,7 +15,7 @@
       {
         "hooks": [
           {
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/codex-hook.js\"",
+            "command": "bash -c 'exec \"$HOME/.claude/hooks/clawd-hook.sh\" codex-hook.js'",
             "timeout": 30,
             "type": "command"
           }
@@ -26,7 +26,7 @@
       {
         "hooks": [
           {
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/codex-hook.js\"",
+            "command": "bash -c 'exec \"$HOME/.claude/hooks/clawd-hook.sh\" codex-hook.js'",
             "timeout": 30,
             "type": "command"
           }
@@ -46,7 +46,7 @@
       {
         "hooks": [
           {
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/codex-hook.js\"",
+            "command": "bash -c 'exec \"$HOME/.claude/hooks/clawd-hook.sh\" codex-hook.js'",
             "timeout": 30,
             "type": "command"
           }
@@ -76,7 +76,7 @@
       {
         "hooks": [
           {
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/codex-hook.js\"",
+            "command": "bash -c 'exec \"$HOME/.claude/hooks/clawd-hook.sh\" codex-hook.js'",
             "timeout": 30,
             "type": "command"
           }
@@ -87,7 +87,7 @@
       {
         "hooks": [
           {
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/codex-hook.js\"",
+            "command": "bash -c 'exec \"$HOME/.claude/hooks/clawd-hook.sh\" codex-hook.js'",
             "timeout": 30,
             "type": "command"
           }

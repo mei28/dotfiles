@@ -31,7 +31,7 @@ herdr を Rex の中で動かしているときは、両方の変数がそろう
 | 環境 | 参照ファイル | 状態スクリプト | 対象にできるエージェント |
 |---|---|---|---|
 | herdr | `references/herdr.md` | `scripts/herdr-status.sh` | herdr が検出できる種類（claude、codex、opencode、agy など） |
-| Rex | `references/rex.md` | `scripts/rex-status.sh` | OSC 7501 で状態を報告する種類（いまは claude。codex は実地の確認待ち） |
+| Rex | `references/rex.md` | `scripts/rex-status.sh` | OSC 7501 で状態を報告する種類（claude と codex） |
 
 Rex では 1 回の並列作業につき Rex のセッションを一つ作り、worktree ごとにタブを並べる。
 herdr では worktree ごとに workspace を一つ開く。

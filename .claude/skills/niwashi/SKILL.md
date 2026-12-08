@@ -118,6 +118,10 @@ Follow `references/$ENV.md`:
    in it, and you merge into it from here.
 2. For each task: open its worktree, start the agent named `$BRANCH` with the approved kind,
    then wait with `status --registered`.
+3. Before any brief, every task agent must be idle: run `status --wait --timeout 60` on them.
+   On exit 3, hand the prompt to the user as in step 6 and wait again after they answer.
+   Never send a line to a blocked agent; it would be typed into the dialog, and its Enter
+   would pick whichever option is selected.
 
 Write the ledger (below) as soon as the locations exist.
 
@@ -338,5 +342,6 @@ rebuild state from this file, the environment's own listing (`references/$ENV.md
 - Children never run this skill. The integration agent, when there is one, is a child too.
 - A worktree is a separate checkout. Only what you write into its `.tmp/niwashi/` reaches the
   agent.
-- The first agent started in a fresh worktree may ask the user to trust the folder. It shows up
-  as blocked, or as a `starting` that never registers; hand it to the user like any prompt.
+- The first agent started in a fresh worktree asks the user to trust the folder. It shows up
+  as blocked (on herdr, `agent start` also fails with `agent_not_ready`); hand it to the user
+  like any prompt. The idle check in step 4 keeps the brief from landing in that dialog.

@@ -33,7 +33,7 @@ in herdr's sidebar.
 
 ```bash
 OPEN=$(herdr worktree open --cwd "$(git rev-parse --show-toplevel)" --path "$WT" \
-  --label "$BRANCH" --no-focus --json) || exit 1
+  --label "$BRANCH" --no-focus) || exit 1
 read -r WS PANE REUSED <<<"$(printf '%s' "$OPEN" | python3 -c '
 import sys, json
 r = json.load(sys.stdin)["result"]
@@ -45,6 +45,7 @@ if [ "$REUSED" = "true" ]; then
 fi
 ```
 
+- herdr's control commands print JSON by default; 0.9.5 has no `--json` flag on `worktree open`.
 - `worktree open` always creates a root shell pane; the agent runs in it, so the workspace
   stays at one pane.
 - Pass `--cwd`: without an active workspace to infer the repository from, the call fails with
@@ -73,6 +74,15 @@ herdr detects the agent ready for input (30 s default). The pane stays a shell p
 the agent exiting leaves it standing, and the name is cleared when the agent exits. If the
 agent blocks during startup, such as the folder-trust prompt in a fresh worktree, the call
 fails with `agent_not_ready`, but the name is registered and supervision reports `blocked`.
+
+Before the first brief, the agent has to be idle:
+
+```bash
+~/.claude/skills/niwashi/scripts/herdr-status.sh --wait --timeout 60 "$NAME"
+```
+
+Exit 3 means it is waiting for a human; hand the prompt to the user and run the wait again
+after they answer.
 
 ## send: one line
 

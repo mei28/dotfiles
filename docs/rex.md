@@ -100,7 +100,7 @@ init.lua の `resume.trust.claude.dir` は再開するディレクトリを絞�
 複数のエージェントを Rex の中で並べて動かす手順は `niwashi` スキルにあり、Rex での操作は `.claude/skills/niwashi/references/rex.md` に書いてある。
 Rex がエージェントの状態（作業中、承認待ち、待機中）を知るのは、エージェント自身が OSC 7501 で報告したときだけである。
 Claude Code はこの報告をする。
-Codex の実行ファイルにも報告の処理が入っているが、実際の動作はまだ確かめていない。
+Codex 0.171.0 もこの報告をする（2026-12-08 に確かめた）。
 opencode と agy は報告しないので、Rex では並列作業の対象にしていない。
 
 ## ほかのマシンの Rex に接続するとき

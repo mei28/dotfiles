@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" PostToolUse",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js PostToolUse",
             "timeout": 5,
             "async": true
           }
@@ -63,7 +63,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" PostToolUseFailure",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js PostToolUseFailure",
             "timeout": 5,
             "async": true
           }
@@ -85,7 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" PreToolUse",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js PreToolUse",
             "timeout": 5,
             "async": true
           }
@@ -107,7 +107,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" SessionEnd",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js SessionEnd",
             "timeout": 5,
             "async": true
           }
@@ -125,11 +125,11 @@
         ]
       },
       {
-        "matcher": "*",
+        "matcher": "^(startup|resume|clear|compact|fork)$",
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$HOME/dotfiles/.claude/hooks/herdr-agent-state.sh\" session",
+            "command": "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session",
             "timeout": 10
           }
         ]
@@ -139,7 +139,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" SessionStart",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js SessionStart",
             "timeout": 5,
             "async": true
           }
@@ -179,7 +179,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" Stop",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js Stop",
             "timeout": 5,
             "async": true
           }
@@ -201,7 +201,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" StopFailure",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js StopFailure",
             "timeout": 5,
             "async": true
           }
@@ -223,7 +223,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" UserPromptSubmit",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js UserPromptSubmit",
             "timeout": 5,
             "async": true
           }
@@ -236,7 +236,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" SubagentStart",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js SubagentStart",
             "timeout": 5,
             "async": true
           }
@@ -249,7 +249,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" SubagentStop",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js SubagentStop",
             "timeout": 5,
             "async": true
           }
@@ -262,7 +262,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" Notification",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js Notification",
             "timeout": 5,
             "async": true
           }
@@ -275,7 +275,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" Elicitation",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js Elicitation",
             "timeout": 5,
             "async": true
           }
@@ -288,7 +288,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" PreCompact",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js PreCompact",
             "timeout": 5,
             "async": true
           }
@@ -301,7 +301,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/usr/local/bin/node\" \"/Applications/Clawd on Desk.app/Contents/Resources/app.asar.unpacked/hooks/clawd-hook.js\" PostCompact",
+            "command": "\"$HOME/.claude/hooks/clawd-hook.sh\" clawd-hook.js PostCompact",
             "timeout": 5,
             "async": true
           }

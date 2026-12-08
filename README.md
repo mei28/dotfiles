@@ -336,6 +336,7 @@ hooks は `settings.json` から呼ばれる:
 - `wezterm-state.sh` — 状態 (idle/thinking/executing) を WezTerm に反映
 - `herdr-agent-state.sh` — herdr にエージェント状態を通知
 - `rex-session-start.sh` — Rex の中では、セッションとペインの位置をエージェントに伝える (Rex の外と herdr の中では何もしない)
+- `clawd-hook.sh` — Clawd on Desk のフックを呼ぶ。Clawd のないホストでは何もしない。Clawd がフックを入れ直すと元の直接呼び出しに戻るので、そのときは包み直す
 
 Stop には `third_party/claude-code/claude-code-japanese-guard` の `japanese-guard.py` も登録している。
 ターンの最終回答が英語主体なら、1回だけ日本語で書き直させる。
@@ -349,7 +350,7 @@ Stop には `third_party/claude-code/claude-code-japanese-guard` の `japanese-g
 | パス | 役割 |
 |------|------|
 | `shared.config.toml` | 宣言的な共有既定値 (profile v2)。`codex -p shared` で有効化 |
-| `prompts/` | slash commands (`handoff`, `resume`, `review`) |
+| `prompts/` | 旧 slash commands (`handoff`, `resume`, `review`)。Codex 0.171.0 では読み込まれない |
 | `hooks.json` `runcat-hook.py` | 使用量を書き出す Stop フック |
 | `config.toml.example` | `~/.codex/config.toml` の役割メモ (codex は読まない) |
 
