@@ -372,7 +372,7 @@ codex mcp list
 - [docs/niwashi.md](docs/niwashi.md) — 並列作業スキルの担当の分け方、環境の選び方、ファイルの置き場所
 - [docs/herdr.md](docs/herdr.md) — herdr の構成、エージェント連携、トラブルシュート
 - [docs/bonsai.md](docs/bonsai.md) — bonsai による worktree 管理とその注意点
-- [docs/rex.md](docs/rex.md) — Rex の設定、エージェント連携、ほかのマシンへの接続
+- [docs/rex.md](docs/rex.md) — Rex の設定、エージェント連携、ほかのマシンへの接続、mei-ubuntu のサーバー
 
 ---
 

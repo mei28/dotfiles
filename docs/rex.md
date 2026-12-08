@@ -114,7 +114,7 @@ SSH で接続するときのアドレスは `ssh://[USER@]HOST[:PORT]` の形で
 相手のマシンで、SSH 接続の PATH か `~/.local/bin` に rex があれば、`rex server install` を実行しなくても接続できる。
 Rex は `ssh://` で接続したとき、相手のマシンでログインユーザーのサーバーが動いていなければ起動する。
 2026-12-09 に mei-ubuntu で確かめた。
-mei-ubuntu では rex 1.0.1 が nix のプロファイルに入っていて、`rex hosts add mei-ubuntu ssh://mei@100.84.33.5` で登録したあとの `rex hosts check` は `reachable` を返した。
+このときの mei-ubuntu の rex 1.0.1 は `nix profile` で入れたもので、`rex hosts add mei-ubuntu ssh://mei@100.84.33.5` で登録したあとの `rex hosts check` は `reachable` を返した。
 ssh_config の `TailUbuntu` には `LocalForward 9096` があるので、接続のたびにポート転送を張らないよう、エンドポイントには IP を書いた。
 
 rex が入っていない Linux には、手元から `rex hosts add <host> ssh://<host>` と `rex server install --label <host> ssh://<host>` を実行して入れる。
@@ -125,9 +125,36 @@ Linux では、ログアウトするとログインユーザーのサーバー�
 ログアウトしてもセッションを残すには、相手のマシンで `loginctl enable-linger` を実行し、linger（ログアウトしたあとも、そのユーザーの systemd と `/run/user/<uid>` を残す設定）を有効にする。
 Rex のドキュメントの Linux のクイックスタートによると、相手のマシンで `rex server install` を実行すれば、サーバーが起動時に立ち上がり、ログアウトしても動き続ける。
 この方法で linger がどう扱われるかは確かめていない。
-mei-ubuntu では、2026-12-09 の時点で linger が有効になっていて、`rex server install` が書いた systemd のユーザーユニット `rex.service` と `rex.socket` がある。
 
 `rex server install` が書く `rex.service` は、install を実行した rex を絶対パスで起動する。
-mei-ubuntu では、そのパスが `/nix/store/…-rex-1.0.1/bin/rex` になっている。
-nix で rex を更新するとこのパスが変わるので、更新したら相手のマシンで `rex server install` を実行し直す。
-ユニットのコメントにも、rex を移したときは install をもう一度実行するよう書いてある。
+nix で入れた rex では、そのパスが `/nix/store/…/bin/rex` になるので、rex を更新するたびに install を実行し直すことになる。
+dotfiles の home-manager で管理するホストでは、install の代わりに Rex の home-manager モジュールを使う（次の節）。
+
+## mei-ubuntu の Rex サーバー
+
+mei-ubuntu では、rex コマンドと Rex のサーバーを home-manager で管理する。
+`modules/rex.nix` が Rex の flake の home-manager モジュールを読み込み、`programs.rex` と `services.rex` を有効にしている。
+`services.rex` は、ログインユーザーのサーバーを systemd のユーザーサービス `rex` として動かす。
+このユニットは home-manager が書くので、rex を更新しても `just update mei-ubuntu` で新しいパスに書き換わり、`rex server install` を実行し直す必要はない。
+`programs.rex` は、Rex の terminfo を `~/.terminfo` に書き、`~/.ssh/config` に ssh guard を足す。
+ssh guard は、Rex のターミナルから ssh したときに、相手のマシンへ `TERM=xterm-rex` を送らないための設定である。
+macOS では Rex のアプリがサーバーを動かし、モジュールも `services.rex` を受け付けないので、Mac のホストにはこのモジュールを読み込まない。
+
+flake.lock は、Rex の stable チャンネルのリリースを固定している（2026-12-09 の時点で 1.0.1）。
+rex を新しい版にするときは、`nix flake update rex` で flake.lock を更新する（ほかの入力もまとめて更新するなら `just update-flake`）。
+その flake.lock を mei-ubuntu の dotfiles に取り込んでから、`just update mei-ubuntu` を実行する。
+switch は、動いているサーバーを再起動しない（モジュールの既定の `X-SwitchMethod = "keep-old"`）。
+再起動するとセッションがすべて終わるからである。
+新しい版は、`systemctl --user restart rex` でサーバーを再起動したときから使われる。
+
+mei-ubuntu では、2026-12-09 に linger を有効にした。
+モジュールは、linger が無効なら switch のたびに警告を出す。
+
+`nix profile` と `rex server install` で入れた Rex からこの構成に移すときは、mei-ubuntu で次の順に実行する。
+ビルドを先に確かめるのは、switch が失敗したときに rex のない状態を残さないためである。
+
+1. `just build mei-ubuntu` でビルドし、`./result/home-path/bin/rex version` で、ビルドした rex が起動することを確かめる。
+2. `rex server uninstall` で、install が書いた `rex.service` と `rex.socket` を外す。サーバーが止まり、開いていたセッションは終わる。linger は有効のまま残る。
+3. `nix profile list` で rex の Store paths を確かめ、`nix profile remove /nix/store/…-rex-1.0.1` のように store path を指定して外す。home-manager が入れる rex と `bin/rex` が重ならないようにするためである。
+4. `just update mei-ubuntu` を実行する。
+5. mei-ubuntu で `systemctl --user is-active rex` が `active` を返し、Mac から `rex hosts check mei-ubuntu` が `reachable` を返すことを確かめる。

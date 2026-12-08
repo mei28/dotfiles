@@ -32,6 +32,8 @@ in
     ../modules/mask-gnome-ibus.nix
     # NVIDIA GPU viewer, wrapped to find the host driver's NVML
     ../modules/nvitop.nix
+    # Rex CLI and personal server (systemd user service), from Rex's flake
+    ../modules/rex.nix
   ];
 
   home.username = username;

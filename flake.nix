@@ -35,6 +35,10 @@
     herdr = {
       url = "github:herdrdev/herdr/v0.9.5";
     };
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     tmux-mutagen-status = {
       url = "github:mei28/tmux-mutagen-status";
       flake = false;
