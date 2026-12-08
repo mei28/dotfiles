@@ -158,3 +158,19 @@ mei-ubuntu では、2026-12-09 に linger を有効にした。
 3. `nix profile list` で rex の Store paths を確かめ、`nix profile remove /nix/store/…-rex-1.0.1` のように store path を指定して外す。home-manager が入れる rex と `bin/rex` が重ならないようにするためである。
 4. `just update mei-ubuntu` を実行する。
 5. mei-ubuntu で `systemctl --user is-active rex` が `active` を返し、Mac から `rex hosts check mei-ubuntu` が `reachable` を返すことを確かめる。
+
+rex が `nix profile` に残ったまま手順 4 を実行すると、switch が失敗する。
+このとき home-manager が入れたコマンドは、`just` と `home-manager` も含めてすべて PATH から消える。
+home-manager の switch は、プロファイルから古い `home-manager-path` を外してから、新しい `home-manager-path` を入れる。
+新しいほうは、`bin/rex` が `nix profile` の rex と重なるので入らない。
+古いほうは外れたまま戻らない。
+2026-12-09 の移行では手順 3 が済まないまま手順 4 を実行し、mei-ubuntu の `~/.nix-profile` には `nix profile` で入れた rex だけが残った。
+
+この状態から戻すときは、手順 3 で古い rex を外してから、新しい世代の home-path にある `just` で手順 4 をやり直す。
+
+```bash
+PATH="$(readlink -f ~/.local/state/nix/profiles/home-manager/home-path)/bin:$PATH" just update mei-ubuntu
+```
+
+switch はパッケージを入れるより前に home-manager の世代を切り替える。
+そのため、失敗したあとも `~/.local/state/nix/profiles/home-manager` は新しい世代を指しており、その home-path に `just` と `home-manager` がある。
