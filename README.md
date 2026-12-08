@@ -325,9 +325,9 @@ repo を編集すればそのまま全プロジェクトのセッションに反
 skills は 6 系統:
 
 - 委譲 (明示指示時のみ): `codex-implement`, `codex-review`, `antigravity-implement`, `antigravity-review`, `handoff`
-- 開発規律: `tdd`, `tidy-first`, `commit`, `deslop`, `grill-me` (要件を1問ずつ詰める尋問。上流は mattpocock/skills)
+- 開発規律: `tdd`, `tidy-first`, `commit`, `grill-me` (要件を1問ずつ詰める尋問。上流は mattpocock/skills)
 - 文章: `tech-writing`, `japanese-tech-writing`, `cognitive-rhythm-writing`
-- 並行作業: `niwashi`, `herdr`
+- 並行作業: `niwashi` (herdr と Rex のどちらでも動く), `herdr`, `rex` (Rex 公式のスタブ。本文は Rex 本体が出す)
 - ツール固有: `marimo-notebook` (marimo ノートブックの記法とハマりどころ。上流は marimo-team/skills)
 - Kaggle: `kaggle-onboard`, `kaggle-validation`, `kaggle-experiment`, `kaggle-submit`, `kaggle-retro` (手順と判断。コマンドは waggle (テンプレート repo) の justfile)
 
@@ -335,6 +335,7 @@ hooks は `settings.json` から呼ばれる:
 
 - `wezterm-state.sh` — 状態 (idle/thinking/executing) を WezTerm に反映
 - `herdr-agent-state.sh` — herdr にエージェント状態を通知
+- `rex-session-start.sh` — Rex の中では、セッションとペインの位置をエージェントに伝える (Rex の外と herdr の中では何もしない)
 
 Stop には `third_party/claude-code/claude-code-japanese-guard` の `japanese-guard.py` も登録している。
 ターンの最終回答が英語主体なら、1回だけ日本語で書き直させる。
@@ -367,7 +368,10 @@ codex mcp list
 
 - [docs/claude-codex.md](docs/claude-codex.md) — Claude ↔ Codex の役割分担、委譲コマンド、承認レーン、上限時のフォールバック
 - [docs/antigravity.md](docs/antigravity.md) — Antigravity CLI のセットアップと三ツール運用
-- [docs/herdr-bonsai.md](docs/herdr-bonsai.md) — herdr と bonsai による worktree 並列作業
+- [docs/niwashi.md](docs/niwashi.md) — 並列作業スキルの担当の分け方、環境の選び方、ファイルの置き場所
+- [docs/herdr.md](docs/herdr.md) — herdr の構成、エージェント連携、トラブルシュート
+- [docs/bonsai.md](docs/bonsai.md) — bonsai による worktree 管理とその注意点
+- [docs/rex.md](docs/rex.md) — Rex の設定、エージェント連携、ほかのマシンへの接続
 
 ---
 

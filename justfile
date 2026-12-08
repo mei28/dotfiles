@@ -78,6 +78,11 @@ setup-claude-plugins:
     claude plugin install nvidia-kaggle@nvidia-kaggle --scope user
   @echo "Claude plugins installed. Verify: claude plugin list"
 
+# スキルの上流（.claude/skills/UPSTREAM.md）が取り込んだ版から変わったかを表示する。判断は人が行う。
+# rex の行は Rex の中でしか確かめられない。
+skills-upstream:
+  python3 .claude/skills/upstream-check.py .claude/skills/UPSTREAM.md
+
 
 # ========================================
 # Herdr

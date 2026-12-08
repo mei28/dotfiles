@@ -37,8 +37,7 @@ Q1. <short title>
 
 No emoji, no bold prefixes: `~/.claude/AGENTS.md` の Technical Writing Guidelines に従う。
 
-When your recommendation argues against the question as worded, say so in the recommendation line,
-so that "agree with the recommendation" and "yes" do not point in opposite directions.
+Word each question so that "yes" accepts your recommended answer.
 
 Two questions never merge into one. Two options never hide inside a single sentence.
 
@@ -48,8 +47,9 @@ Finding facts is your job, never the user's. When a question needs something the
 settle (files, config, git history, library behavior, what a dependency actually does), dispatch the
 Explore subagent and find out. Never ask what you could look up.
 
-Do not block on it. A running exploration is an unsettled prerequisite: only the questions
-downstream of it wait. Ask another frontier question meanwhile.
+Wait for it. Do not ask the next question while an exploration you started is still running: its
+result can change the options, the recommendation, or which question comes next, and a question
+asked early has to be reopened. While waiting, tell the user in one line what you are checking.
 
 Decisions are the user's. Answering your own question breaks this skill, however obvious the answer
 looks. "I don't know" is a real answer, and it usually means the question is ungrillable rather than
@@ -99,4 +99,6 @@ Adapted from mattpocock/skills (MIT), <https://github.com/mattpocock/skills>: th
 primitive and its `grill-me` front door, merged into one skill. Changes from upstream: sequential
 questioning instead of batched rounds, plain-text question format, the Explore subagent named
 explicitly, plan mode kept on with an explicit gate, and the category sweep inherited from the
-`dig` skill this replaces.
+`dig` skill this replaces. Synced with upstream through 72188b29 (2026-12-04): questions are worded
+so "yes" accepts the recommendation (95249b0b), and no question is asked while an exploration
+runs (72188b29).

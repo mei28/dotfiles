@@ -26,5 +26,10 @@
     # Hook trust state lives in Codex's own store, not here, so this file stays symlinkable.
     ".codex/hooks.json".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.codex/hooks.json";
+    # Rex's skill for Codex and opencode, which both read ~/.agents/skills. "rex skill setup"
+    # writes the same stub here as in ~/.claude/skills/rex, so this links to the tracked copy.
+    # See docs/rex.md.
+    ".agents/skills/rex".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.claude/skills/rex";
   };
 }

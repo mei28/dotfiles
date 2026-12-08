@@ -56,4 +56,4 @@ agy
 - Antigravity does not have a built-in `--json` progress stream like Codex's `codex exec --json`. Use `run_in_background` and check terminal output when it completes.
 - Antigravity edits files itself; do not also edit them from Claude in parallel.
 - Codex has the more mature autonomous implementation workflow in this setup. Mention this if the user is choosing between the two; do not switch on your own.
-- herdrによる監督レーン自動化(`codex-implement`のherdr連携を参照)はAntigravityには未対応。herdrの公式エージェント検出一覧に`agy`は含まれず、`agent_status`検出の精度が未検証のため、当面は本skillを従来どおり手動運用のまま据え置く。
+- This skill has no supervised lane like `codex-implement`'s. herdr can detect `agy` (it is one of the kinds `herdr agent start` accepts), but Rex cannot, because agy does not report its status with OSC 7501. Add a lane only when there is a use for it.

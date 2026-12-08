@@ -89,15 +89,32 @@ Good: `- **Replica**: a read-only copy of a shard, kept on another node.` (a ter
 
 ## Revising
 
-When revising a document, whether the user's or your own:
+When revising a document, whether the user's or your own, work in these stages and report each
+one in the reply without stopping to wait for an answer:
 
-1. Infer the reader and purpose and state them in one line at the top of the reply. Ask only when
-   they cannot be inferred.
-2. Propose structural changes (reordering sections, deleting or merging paragraphs, choosing
-   which content stays) before applying them.
-3. Apply sentence-level edits directly to the file.
-4. Report a ledger: each change with its reason, factual corrections separately, and the claims
-   that could not be verified.
+1. Plan: infer the reader and purpose and state them in one line at the top of the reply. Ask
+   only when they cannot be inferred. For an existing text, note its intent and the requested
+   scope.
+2. Diagnose: check the whole requested scope and list every candidate change, one line each:
+   location, problem, proposed fix. Do not edit the file in this stage.
+3. Revise: decide each candidate and apply the accepted ones. Sentence-level edits go straight
+   into the file. Structural changes (reordering sections, deleting or merging paragraphs,
+   choosing which content stays) and candidates that need the author's call stay out of the file
+   and are reported as proposals for the user to accept or reject. If the request itself asked
+   for structural work, apply it.
+4. Compare: check against the request, the sources, and the text you received, for meaning,
+   conditions, and claim strength that changed by accident.
+5. Read through: read the result as a standalone document.
+
+If a later stage finds a problem, go back to stage 2 for that passage and what it affects. Report
+what cannot be resolved, such as a gap that needs information you do not have, as unresolved
+with the reason. The report lists accepted and rejected candidates with reasons, the proposals,
+the unresolved items, and, kept apart at the end, factual corrections and claims that could not
+be verified.
+
+Ranges the author marked as not to be edited outrank every rule here. Leave their wording,
+format, and placement alone even when asked to revise the whole document; report errors found
+inside them instead of fixing them, and compare them with the original after editing.
 
 Settle accuracy and structure before polishing sentences. There is no fixed number of passes:
 stop when no concrete problem remains and no further change can be justified. Full procedure:

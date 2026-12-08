@@ -26,6 +26,9 @@ in
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.rye";
   home.file.".wezterm.lua".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/wezterm/wezterm.lua";
+  # Rex starts each pane's shell through /usr/bin/login, which prints "Last login: ..." unless
+  # this file exists. WezTerm starts the shell directly, so the line never showed there.
+  home.file.".hushlogin".text = "";
 
   # ~/.config 配下 (home-manager 未管理のアプリ)
   xdg.configFile."aerospace".source =

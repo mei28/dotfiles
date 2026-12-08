@@ -55,17 +55,8 @@
       {
         "hooks": [
           {
-            "command": "bash '/Users/mingzhe.yang/.codex/herdr-agent-state.sh' session",
-            "timeout": 10,
-            "type": "command"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
             "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent codex 2>/dev/null || true'",
+            "command": "bash -c 'exec \"$HOME/.claude/hooks/rex-session-start.sh\" codex'",
             "timeout": 5,
             "statusMessage": "Loading Rex terminal context"
           }

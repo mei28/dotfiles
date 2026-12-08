@@ -7,11 +7,11 @@ imos（今城健太郎）さんの推敲ルール humanizer を、このスキ�
 
 | ファイル | URL | sha256 | Last-Modified |
 |---|---|---|---|
-| 日本語版 | <https://imoz.jp/humanizer.ja.txt> | `752848e2eda3d58c0602c8a2e46da0c1d41a6a622af15cbf9f1e339cdef22dde` | 2026-11-02 05:29 GMT |
-| 英語版 | <https://imoz.jp/humanizer.en.txt> | `bf330d6de5d0185673a97a54cfb91a8e816666b929e93fcf35f39cbafe8cf157` | 2026-11-02 05:29 GMT |
+| 日本語版 | <https://imoz.jp/humanizer.ja.txt> | `3c73f4120d759f48e6cbe56c56dd747e7a8ed3500644c3f8264b54bf6b16ae7b` | 2026-11-21 18:34 GMT |
+| 英語版 | <https://imoz.jp/humanizer.en.txt> | `57885b973daf362ae6f2c3655d79089081af8b698a4ed3f4716b040a1fbf5008` | 2026-11-21 18:34 GMT |
 | 紹介記事 | <https://imoz.jp/scraps/202610_humanizer.html> | 記録しない | |
 
-取得日は 2026-11-02 である。
+最初の取り込みは 2026-11-02（日本語版 `752848e2…`、英語版 `bf330d6d…`）で、2026-12-08 に上の版へ追随した。
 上流にライセンスの記載がなく、dotfiles は public なので、文言も例も転載していない。
 規則は一つずつ自分の言葉で書き直し、条件と強さを保った。
 例はすべて作り直した。
@@ -23,9 +23,15 @@ imos（今城健太郎）さんの推敲ルール humanizer を、このスキ�
 英語の自称の規則（"the author" と書かず I と my を使う）には、既存の文書を推敲するときは今の自称を変えない、という条件を足した。
 2026-11-02 の試しで、この規則が既存の README の "the author" を "I" に書き換えたためである。
 
+2026-12-08 の追随でも、次の点は上流と違う形で取り込んだ。
+
+- 上流では各段の報告のあと、返事を待たずに続ける。手元も待たないが、構成の変更と「要確認」の項目はファイルに入れず、提案として報告に残す（`references/revision.md` の「進め方」）。確認のない構成の変更をファイルに入れない、という 2026-11-02 の決定を保つためである。
+- 機械 lint の台帳には、残した指摘と要確認だけを書く（`references/lint.md` の「判断台帳」）。直した指摘は推敲の報告に入る。
+- 下の「取り込まない記述」に挙げた二点。
+
 ## 更新を確かめる手順
 
-ユーザーに聞かれたときに、手で行う。
+`just skills-upstream` が、上の 2 ファイルの sha256 が変わったかを示す。取り込むかどうかは、毎回ユーザーが決める。
 
 1. 上の 2 ファイルを取得し、sha256 を求める。
 2. 表の値と同じなら終える。
@@ -48,21 +54,21 @@ imos（今城健太郎）さんの推敲ルール humanizer を、このスキ�
 | 見出しの書き方 | `SKILL.md`「見出しの付け方」 |
 | 文の長さと段落の区切り | `references/sentence.md`「読点」「文の組み立て」（文の長さの目安）、`SKILL.md`「段落と論証の構成」（一文だけの段落）、`SKILL.md`「冗長の排除」（まとめるときの確かめ方、総括文）、`references/composition.md`「説明の順序と分量」 |
 | 文末の意味と文型の反復 | `references/sentence.md`「文末と時制」、`SKILL.md`「冗長の排除」（同じ文型の反復） |
-| 概要・詳細・まとめの役割分担 | `references/composition.md`「導入・各節・まとめの分担」 |
+| 概要・詳細・まとめの役割分担 | `references/composition.md`「導入・各節・まとめの分担」（まとめの役割と、省いた版との読み比べ）、`references/ai-vocabulary.md`「文書の形の癖」（結び） |
 | 問題意識と提案の位置づけ | `references/composition.md`「取り上げる理由と既存の方法」 |
-| 段落のつなぎ方 | `SKILL.md`「段落と論証の構成」（接続詞、挙げた順と説明する順）、`SKILL.md`「演出の抑制」（重要さだけを述べる文）、`references/composition.md`「案内文と行動を述べる文」、`references/ai-syntax.md`（重要性だけを述べる文の行） |
+| 段落のつなぎ方 | `SKILL.md`「段落と論証の構成」（接続詞、挙げた順と説明する順、主題の切り替わりの特定）、`SKILL.md`「演出の抑制」（重要さだけを述べる文）、`references/composition.md`「案内文と行動を述べる文」、`references/ai-syntax.md`（重要性だけを述べる文の行） |
 | 説明と根拠 | 見出しだけ |
 | 理由・条件を伴う説明 | `references/claims.md`「評価と理由」 |
 | 主張と根拠の対応 | `references/claims.md`「主張と根拠の対応」、`SKILL.md`「読者への誠実さ」、`references/revision.md`「出典を確かめられない主張」 |
 | 具体例による理解 | `references/composition.md`「例の選び方と引き継ぎ」 |
 | 対象・操作・結果の説明 | `references/composition.md`「対象・操作・結果」 |
-| 言い換えで保つ意味 | `references/revision.md`「言い換えで保つ意味」、`SKILL.md`「冗長の排除」（短さだけを改善の理由にしない）、`SKILL.md`「演出の抑制」（指示の強さ） |
-| 文の構造 | `references/sentence.md`「文の組み立て」 |
+| 言い換えで保つ意味 | `references/revision.md`「言い換えで保つ意味」（意味の維持と文言の固定の区別、書き手の解釈と立場）、`SKILL.md`「冗長の排除」（短さだけを改善の理由にしない、比較の関係）、`SKILL.md`「演出の抑制」（指示の強さ） |
+| 文の構造 | `references/sentence.md`「文の組み立て」の観点の表 |
 | 既存の方法・製品との比較 | `references/claims.md`「比較」 |
 | 数値の出所と精度 | `references/claims.md`「数値の出所と精度」（設定値の行は英語版から足した） |
-| 語彙の選び方 | `references/terms.md`「語の組み合わせ」、`references/ai-vocabulary.md` 冒頭 |
+| 語彙の選び方 | `references/terms.md`「語の組み合わせ」（定着した用法の確認）、`references/ai-vocabulary.md` 冒頭。比喩は `SKILL.md`「演出の抑制」（解説・報告・メモ・論文本文では原則として使わない） |
 | 平易な評価表現 | `references/terms.md`「評価の言葉」 |
-| 用語の意味と導入 | `references/terms.md`「用語の導入と定義」 |
+| 用語の意味と導入 | `references/terms.md`「用語の導入と定義」（呼び方の確認、略称の役割、揃える前の判断、原語が同じ別概念、量の用語の表）、`SKILL.md`「冗長の排除」（命名の条件） |
 | 表記と強調 | `references/sentence.md`「表記」、`SKILL.md`「演出の抑制」（太字とコードの書式）、`SKILL.md`「整形」（箇条書きのラベル）。読点の規則は `references/sentence.md`「読点」の本多の四つの理由で扱う |
 | 記事の種類に応じた構成 | `references/genres.md` 冒頭 |
 | レビュー・実用記事 | `references/genres.md`「レビュー・実用記事」 |
@@ -77,6 +83,11 @@ imos（今城健太郎）さんの推敲ルール humanizer を、このスキ�
 | 表とリストの選び方 | `references/notes-figures.md`「表とリストの選び方」 |
 | 検索を使った確認 | `references/revision.md`「数えることと検索」、`references/lint.md` 冒頭 |
 | 執筆後の確認事項 | `references/revision.md`（対象と範囲、点検の 6 段階、渡す前の確認、終える条件） |
+| 執筆・校正の手順 | `references/revision.md`「進め方」「直接直す変更と、提案にとどめる変更」「報告の形」（2026-12-08 に追加）。冒頭の「文書全体を読んでから」は取り込まない（下の表） |
+| 編集禁止範囲の扱い | `references/revision.md`「編集してはいけない範囲」と点検の段階 6（2026-12-08 に追加） |
+| 英字・日本語訳・カタカナの選び方 | `references/terms.md`「英字・訳語・カタカナの選び方」（2026-12-08 に追加） |
+| カタカナ語の長音 | `references/sentence.md`「表記」（2026-12-08 に追加） |
+| ルールの更新 | 取り込まない（下の表） |
 
 ## 英語版の対応表
 
@@ -107,4 +118,15 @@ imos（今城健太郎）さんの推敲ルール humanizer を、このスキ�
 | ## Main text, notes, and captions | `references/structure.md`「Main text, notes, and captions」「Alt text」。開閉式の注は `references/genres.md`「Collapsible notes」、図のラベルと UI の翻訳は `references/genres.md`「Interface labels and other translated text」 |
 | ### Choosing tables or lists | `references/structure.md`「Tables, lists, or paragraphs」 |
 | ## English notation and local context | `references/sentences.md`「English notation and local context」（日付の規則に ISO 8601 の例を足した） |
-| ## Editing and review | `japanese-tech-writing/references/revision.md`（日英共通の手順と「英語の文書」の節）。`SKILL.md`「Revising」に 4 つの義務と終える条件、「Symptoms」に数えることの原則、点検手順 6 に応答の文の除去 |
+| ## Writing and review workflow | `SKILL.md`「Revising」と `japanese-tech-writing/references/revision.md`「進め方」（2026-12-08 に追加）。冒頭の "Read the entire guide" は取り込まない（下の表） |
+| ## Editing and review | `japanese-tech-writing/references/revision.md`（日英共通の手順と「英語の文書」の節）。`SKILL.md`「Revising」に手順と終える条件、「Symptoms」に数えることの原則、点検手順 6 に応答の文の除去 |
+| ## Updating this guide | 取り込まない（下の表） |
+
+## 取り込まない記述
+
+上流の見出しと比べるたびに変更として浮かばないよう、取り込まないと決めた記述と理由を残す。
+
+| 上流の記述 | 取り込まない理由 |
+|---|---|
+| 「文書全体を読んでから」（日本語版の「執筆・校正の手順」の冒頭）、"Read the entire guide"（英語版の "Writing and review workflow" の冒頭） | このスキルは規則を話題ごとの参照ファイルに分け、書く文書に要るファイルだけを読む作りにしている（2026-11-02 の Q14、Q25）。毎回すべてを読むと、規範が長くなるほど一つ一つの規則が効かなくなる |
+| 「ルールの更新」（日本語版）、"Updating this guide"（英語版） | 上流の文書をどう更新するかの方針で、書き手への規則ではない。2026-11-02 の取り込みで対応表から漏れていた。更新の確かめ方は、このファイルの「更新を確かめる手順」にある |

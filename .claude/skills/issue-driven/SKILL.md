@@ -43,12 +43,13 @@ Body template, kept short:
 
 ## 2. Name everything after the issue
 
-branch, worktree, herdr workspace, and herdr agent all take `i<issue#>-<slug>` — e.g.
-`i123-fix-lint`. `bonsai list` and `herdr agent list` then point straight at the issue.
+branch, worktree, and the agent's name and label (in herdr or Rex) all take
+`i<issue#>-<slug>` — e.g. `i123-fix-lint`. `bonsai list` and the environment's own listing then
+point straight at the issue.
 
-herdr agent names must match `[a-z][a-z0-9_-]{0,31}` — keep slugs short, and prefix the repo
-name on collision across the herdr instance (`dotfiles-i123-fix-lint`). The integration
-branch keeps its `integ-<slug>` name; it has no issue of its own.
+Agent names must match `[a-z][a-z0-9_-]{0,31}`, so keep slugs short. Collisions are handled per
+environment in `niwashi`'s `references/<env>.md`. The integration branch keeps its
+`integ-<slug>` name; it has no issue of its own.
 
 Ordering is fixed: create issues first, then branches/worktrees. The name needs the number.
 
@@ -90,6 +91,11 @@ Rules that apply to both:
 - Default merge: `gh pr merge --squash`, run only when the user tells you to. Otherwise the
   user merges on GitHub and reports it; verify with `gh pr view "$PR" --json state -q .state`
   == MERGED before proposing cleanup.
+- Exception to squash: when the PR's commits include both a `refactor` commit and a `feat`,
+  `fix`, or `perf` commit, merge with a merge commit (`gh pr merge --merge`, or GitHub's
+  "Create a merge commit") so the structural/behavioral split survives on the base branch.
+  Check with `gh pr view "$PR" --json commits -q '.commits[].messageHeadline'`. Say which
+  method applies when you hand the PR over.
 - `Closes` auto-closes only when the PR's base is the repo's default branch. For any other
   base, close the issues manually right after the merge and say you did.
 - Never pass `--delete-branch`: it deletes the local branch too, and cleanup is scoped to
@@ -102,16 +108,17 @@ The merge never implies teardown. Verify MERGED, show the exact scope, get a yes
 only what was named:
 
 ```bash
-herdr workspace close "$WS"
+# close the agent's location: op `close` in niwashi's references/<env>.md
 bonsai remove "$BRANCH"
 ```
 
-herdr owns the workspace; bonsai owns the worktree (`herdr worktree remove` is never the
-tool). Local branches stay: a squash merge breaks ancestry, so deleting them takes
+herdr or Rex owns where the agent ran; bonsai owns the worktree, so remove worktrees only with
+`bonsai remove`. Local branches stay: a squash merge breaks ancestry, so deleting them takes
 `git branch -D`, which is a separate explicit request.
 
 ## 7. Ledger and recovery
 
-niwashi's `.tmp/bonsai-herdr.md` gains `issue` and `pr` columns. After an interruption,
-rebuild from the ledger plus `herdr agent list`, and reconcile the issue/pr columns with
+niwashi's ledger (`.tmp/niwashi/ledger.md`) has `issue` and `pr` columns. After an
+interruption, rebuild from the ledger plus the environment's own listing, and reconcile the
+issue/pr columns with
 `gh issue view` / `gh pr view` — never from ids or issue numbers remembered in-session.

@@ -7,8 +7,11 @@ The permission notice below applies to each of them.
   Adapted in `ai-syntax.md` (translationese patterns), `ai-vocabulary.md` (technical
   jargon metaphors), and `lint.md` (ledger, divergence guard, non-uniform revision,
   corpus calibration figures) from `skills/suiko/references/translationese.md`,
-  `forbidden-patterns.md`, `revision-guide.md`, `readability-antipatterns.md`, and
-  `eval/technical-wording.md`.
+  `forbidden-patterns.md`, `revision-guide.md`, and `readability-antipatterns.md`.
+- nwiizo/suiko-eval (Copyright (c) 2026 nwiizo), https://github.com/nwiizo/suiko-eval
+  `eval/technical-wording.md` and `eval/calibration.md`, which moved here from nwiizo/suiko.
+  Adapted in `ai-vocabulary.md` (technical jargon metaphors) and `lint.md` (calibration
+  figures, kept as history).
 - coji/natural-japanese (Copyright (c) 2026 coji), https://github.com/coji/natural-japanese
   The predecessor of suiko; the same reference files originate here.
 - p1ass/textlint-rule-preset-ai-words-ja (Copyright (c) 2026 p1ass),
@@ -24,9 +27,10 @@ which is released under the Unlicense. No notice is required; the revision is re
 The revision procedure in `revision.md`, the rules in `claims.md`, `composition.md`, `terms.md`,
 `notes-figures.md`, and `genres.md`, and parts of `SKILL.md` and `sentence.md` are based on
 Kentaro Imajo (imos)'s editing rules "humanizer" (https://imoz.jp/humanizer.ja.txt and
-https://imoz.jp/humanizer.en.txt, fetched 2026-11-02). Those files state no license, so no
-sentence or example is reproduced: each rule was rewritten in this skill's own words with new
-examples. `upstream-humanizer.md` maps every upstream section to the place that absorbed it.
+https://imoz.jp/humanizer.en.txt, fetched 2026-11-02 and again 2026-12-08). Those files state
+no license, so no sentence or example is reproduced: each rule was rewritten in this skill's own
+words with new examples. `upstream-humanizer.md` maps each upstream section to the place that
+absorbed it, and lists the sections deliberately left out with the reason.
 The English rules in `../../tech-writing/` follow the same approach.
 
 The increase ratios quoted in `lint.md` come from the article

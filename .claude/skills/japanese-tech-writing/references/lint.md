@@ -1,6 +1,6 @@
 # 機械 lint の手順と指摘の扱い
 
-textlint と suiko で日本語の原稿を検査し、指摘を一つずつ「直した」か「残す（理由）」に仕分ける。指摘は候補であって命令ではない。機械にやらせるのは網羅で、直すかどうかの判断は文脈を読んで決める。
+textlint と suiko で日本語の原稿を検査し、指摘を一つずつ「直す」か「残す（理由）」に仕分ける。指摘は候補であって命令ではない。機械にやらせるのは網羅で、直すかどうかの判断は文脈を読んで決める。
 
 指摘の回数は、見直す箇所を探すために使う。指摘をなくすこと自体を目的にせず、検出器の点数を下げるために不揃いな文や誤りを足さない。推敲の手順全体は `revision.md` にあり、lint はその一部である。
 
@@ -10,7 +10,7 @@ textlint と suiko で日本語の原稿を検査し、指摘を一つずつ「�
 
 | ツール | 版 | 由来 | 用途 |
 |---|---|---|---|
-| `suiko` | 0.3.8 | `.config/nix/pkgs/suiko.nix`（GitHub release のビルド済みバイナリ） | 翻訳調、反復、文長、文書構造、読解負荷 |
+| `suiko` | 0.4.3 | `.config/nix/pkgs/suiko.nix`（GitHub release のビルド済みバイナリ） | 翻訳調、反復、文長、文書構造、読解負荷、言い換えによる意味の変化 |
 | `textlint` | 15.8.0 | `.config/nix/pkgs/textlint-ja/`（`buildNpmPackage`。下の 2 プリセットを同梱し、`--rules-base-directory` を焼き込んだ wrapper） | 2 プリセットの実行系 |
 | `textlint-rule-preset-ai-words-ja` | 1.2.1 | 同上 | AI 以後に増えた語 55 語、短い主題の読点 |
 | `@textlint-ja/textlint-rule-preset-ai-writing` | 1.7.0 | 同上 | 太字ラベル付き箇条書き、誇張語、強調の型、コロン接続、技術文書の言い回し |
@@ -43,19 +43,28 @@ textlint は `path:line:col: message [Warning/ruleId]` の一行形式で出る�
 
 suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く該当箇所と説明、最後に読解負荷のブロックを出す。読解負荷（長い一文、読点のない長文、漢字の連続、二重否定、「の」の連鎖、長い連体修飾節）は AI 臭とは別の観点で、既存の規範「読み手の負荷の管理」に従って直す。
 
-同じ箇所を両ツールが指すことがある。台帳では一件として扱い、同じ修正を二度当てない。重なるのは、suiko の `bullet_bold_label` / `hype_expression` と textlint の `no-ai-list-formatting` / `no-ai-hype-expressions`、suiko の `translationese` と textlint の `ai-tech-writing-guideline`（「〜することができる」）、`short_topic_comma` と `no-short-topic-comma`。
+0.4 系の suiko は、かつて `--experimental` を付けないと出なかった規則も、オプションなしで出す。`--json` の出力では、指摘ごとに `family`（規則の系統で、文書全体の傾向を示す指摘は `profile`）と `confidence`（high / medium / low）が付く。先に直すとよい上位の指摘は、`--json` では `first_fixes` に、テキストの出力では「まず直す候補」に出る（0.4.2 から）。`antithesis_repetition` は文書全体の件数をまとめた一件になり、箇所ごとの「〜ではなく〜」は `negated_contrast` として出る。
+
+両ツールが同じ箇所を指すことがある。一件として扱い、同じ修正を二度当てない。重なる組み合わせは、suiko の `bullet_bold_label` / `hype_expression` と textlint の `no-ai-list-formatting` / `no-ai-hype-expressions`、suiko の `translationese` と textlint の `ai-tech-writing-guideline`（「〜することができる」）、suiko の `short_topic_comma` / `short_subject_comma` と textlint の `no-short-topic-comma`。`short_object_comma`（短い目的語の後の読点）と、0.4.3 で文の途中の読点まで調べるようになった読点の規則は、本スキルの読点の規範（`sentence.md` の「読点」）と同じ向きで、その規範に照らして判断する。
 
 定義の箇条書き `**用語**：説明` は本スキルの整形規範が指示する形だが、textlint の `no-ai-list-formatting` はこれを太字ラベルとして指す。「残す/規範上の指示」で記録する。
 
-`short_topic_comma` と `no-short-topic-comma` が指す短い主題の読点を「残す/規範上の指示」とするのは、後ろに長い修飾語が続いて係りが曖昧になる逆順のとき（`sentence.md` の「読点」の理由 2）だけである。そのときは逆順であることを添える。それ以外は直す。
+短い主題・主語・目的語の後の読点を「残す/規範上の指示」とするのは、後ろに長い修飾語が続いて係りが曖昧になる逆順のとき（`sentence.md` の「読点」の理由 2）だけである。そのときは逆順であることを添える。それ以外は直す。強調や間のための読点は、0.4.3 の suiko は残してよいとするが、本スキルの規範では打たない。読点の指摘を直すときは、読点を外すだけで済ませず、長すぎる文を分けることも考える。
+
+## 指摘の振り分け
+
+0.4.3 の `confidence` を、直すかどうかの最初の目安にする。
+
+- high と medium の指摘は、その `family` の残す条件（`ai-syntax.md` と `ai-vocabulary.md` の各行、`SKILL.md` の「LLM っぽい表現の禁止」）に当たらない限り直す。
+- low の指摘と、`family` が `profile` の指摘（文書全体の傾向）は、該当する行を読んでから決める。残すなら理由を台帳に書く。
+
+どの段でも、直す割合に目標を置かない。
 
 ## 判断台帳
 
-指摘ごとに一行、チャットの返答に書く。ファイルにはしない。当面は全件を見せ、慣れてきたら「残す」だけに減らす。
+台帳には残した指摘と要確認の指摘だけを一行ずつ、チャットの返答に書く。ファイルにはしない。直した指摘は、推敲の報告にある修正の欄（`revision.md` の「報告の形」）にまとめるので、台帳には載せない。
 
 ```
-- [直した] no-ai-words「入口」: 「最初の一歩」に言い換えた
-- [直した] antithesis_repetition: 4 箇所のうち 3 箇所を肯定文にした
 - [残す/字義どおり] no-ai-words「検査」: 製造工程の検査を指す
 - [残す/術語] translationese「〜することができる」: API 仕様の可能表現として正確さを優先
 - [残す/規範上の指示] no-ai-list-formatting: 定義の箇条書き
@@ -64,10 +73,13 @@ suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く�
 
 理由の種類は、固有名詞、術語、字義どおり、文脈上必要、ジャンル上自然、規範上の指示。理由のない「残す」は書かない。
 
-推敲（`revision.md`）では lint が指さない変更も同じ台帳に一行ずつ載せる。構成の変更は確認を取ってから入れるので、案の段階では「案」と書く。事実の訂正と未確認の主張は、ほかの行と分けて最後にまとめる。
+推敲（`revision.md`）で lint が指さない変更は、報告の修正の欄と提案の欄に載せる。構成の変更はファイルに入れず、提案の欄に「案」として残す。事実の訂正と未確認の主張は、ほかの行と分けて最後にまとめる。
 
 ```
+提案
 - [案/構成] 3 節と 4 節を入れ替える: 読者は手順を先に要るため
+
+修正
 - [言い換え] L18「最小化を図る」→「最小にする」: 動作を直接書く
 - [留保を削った] L30「ただし全店を調べたわけではない」: 範囲を主張に含めたので不要
 - [戻した] L41「把握する」→「理解する」: 改善を説明できないので元に戻した
@@ -93,14 +105,14 @@ suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く�
 ```
 # ja-lint ledger: 原稿.md（2026-09-19）
 - L12 no-ai-words「照合」: 認証の照合なら残す。比較なら「比べる」 => keep
-- L40 antithesis_repetition: 4 箇所中 2 箇所を肯定文にする案。残り 2 箇所は論旨の核 => keep
+- L40 negated_contrast: 4 箇所中 2 箇所を肯定文にする案。残り 2 箇所は論旨の核 => keep
 ```
 
 答えを反映したら lint をもう一度回し、新しい指摘が出ないことを確かめる。台帳ファイルは作業が終わったら消す。
 
 ## 収束
 
-出口は二つそろったときだけ。台帳の全指摘が「直した」「残す」「要確認」のいずれかに仕分け済みで、かつ直した結果を再実行しても新しい指摘が出ない。直したら必ず再実行する。要確認が残っていれば、その回答を反映した後にもう一度回す。
+出口は二つそろったときだけ。全指摘が「直した」「残す」「要確認」のいずれかに仕分け済みで、かつ直した結果を再実行しても新しい指摘が出ない。直したら必ず再実行する。要確認が残っていれば、その回答を反映した後にもう一度回す。
 
 lint の収束は、推敲を終える条件（`revision.md` の「終える条件」）の片方である。もう片方は直すべき具体的な問題が残らず、さらに変えても改善を説明できないことである。
 
@@ -108,18 +120,20 @@ lint の収束は、推敲を終える条件（`revision.md` の「終える条�
 
 ## 一律に直さない
 
-既にある文書を直すとき、同じ種類の修正を全箇所に当てると、その均質さが新しい AI 臭になる。着手前に節ごとに keep / change を割り振り、既定は keep にする。change にするのは、直すことで読者の得が具体的に言える箇所だけ。口語のままの引用、矢印や略記、節ごとの不揃いは人が書いた痕跡であり、読解を妨げていない限り整えない。元文書が未決のまま置いている論点に、著者の見解を書き足さない。
+既にある文書を直すとき、同じ種類の修正を全箇所に当てると、その均質さが新しい AI 臭になる。直すことで読者の得が具体的に言える箇所だけを直す。直す割合や箇所の数に目標を置かない。口語のままの引用、矢印や略記、節ごとの不揃いは人が書いた痕跡であり、読解を妨げていない限り整えない。元文書が未決のまま置いている論点に、著者の見解を書き足さない。
 
 ## 信号の信頼度
 
-suiko と natural-japanese のコーパス比較（人間 103 文書、AI 81 文書）で弁別力が確かめられた順に並べる。
+指摘の重みは、0.4.3 が指摘ごとに付ける `confidence` と `family` で判断する（上の「指摘の振り分け」）。
 
-- 最も強い: `low_burstiness`（文長のメリハリがない）。AI 86% に対し人間 8〜16%。ただし人間の技術文書でも約 3 割が発火する。
-- 通常: `forbidden_phrase`、`translationese`、`antithesis_repetition`（一致数が総文数の 2% 以上で warn）、`inanimate_subject_morph`、`abstract_metaphor`。
-- 実験的（`--experimental`、`lint.sh` は常に付ける）: 太字密度、箇条書き比率、「まとめ」見出し、短い主題の読点、技術比喩（静かに壊れる、地味に効く、時間を溶かす、安全側に倒す）、節頭の予告の反復、体言止めの連続。Qiita の比較で動いた文書レベルの信号はここにしか無いので有効にしてある。校正は弱く、自然な文にも当たる。
-- 無効化: `nominal_ending`（体言止めがゼロだと疑う反転検出器で、本スキルの規範と衝突する）、`repeated_sentence_lead`（人間文書の 61% で発火）、`low_lexical_diversity_ttr`（文書長に依存）、`low_lexical_diversity_mtld`（どの閾値でも AI を検出しなかった）。理由は `.suiko.toml` にも書いてある。
+suiko の既定の規則はそのまま使う。自分で規則を書き足すことはしない（2026-10-21 の決定）。規則を外すのは、実際の文章で誤って当たるのを確かめたときだけで、外すときは `.suiko.toml` に理由を書く。いま外しているのは次の四つである。
 
-信号ではないもの。「最後に」（人間 48 回、AI 2 回）と「まさに」（人間 24 回、AI 0 回）は人間側に多い日常語で、削っても AI 臭は減らない。連体修飾の入れ子の個数は人間文書の 85% で発火し弁別力がない。感嘆符と文頭の「また、」は AI 以後に減った側で、足しても引いても変わらない。
+- `nominal_ending`：体言止めがゼロだと疑う反転検出器で、地の文の体言止めを禁じる本スキルの規範と衝突する。
+- `repeated_sentence_lead`：2026-07 の比較で人間の文書の 61% に当たった。
+- `low_lexical_diversity_ttr`：文書の長さに左右される。
+- `low_lexical_diversity_mtld`：2026-07 の比較で、どの閾値でも AI の文書を見分けなかった。
+
+記録として、2026-07 時点の suiko と natural-japanese のコーパス比較（人間 103 文書、AI 81 文書）の結果を残す。上流はこの数値を、いまの版では再現できない過去の記録として扱っているので、判断の根拠にはしない。当時は `low_burstiness`（文長のメリハリがない）が AI 86% に対して人間 8〜16% で最も強く、人間の技術文書でも約 3 割に当たった。連体修飾の入れ子の個数は人間の文書の 85% に当たり、見分ける力がなかった。感嘆符と文頭の「また、」は AI 以後に減った側で、足しても引いても変わらない。
 
 ## 根拠
 
@@ -138,19 +152,22 @@ node -e 'require("kuromojin").tokenize("腑分けする").then(t=>console.log(t.
 ## 前回との比較（任意）
 
 ```sh
-suiko lint --config ~/.claude/skills/japanese-tech-writing/.suiko.toml --experimental --json <file> > "$TMPDIR/before.json"
-suiko lint --config ~/.claude/skills/japanese-tech-writing/.suiko.toml --experimental --json --baseline "$TMPDIR/before.json" <file>
+suiko lint --config ~/.claude/skills/japanese-tech-writing/.suiko.toml --json <file> > "$TMPDIR/before.json"
+suiko lint --config ~/.claude/skills/japanese-tech-writing/.suiko.toml --json --baseline "$TMPDIR/before.json" <file>
 ```
 
-指摘が resolved / new / persisting に分かれる。作業ファイルはスクラッチパッドか一時ディレクトリに置き、終わったら消す。
+指摘が resolved / new / persisting に分かれる。suiko の版を上げたら、古い版で作ったベースラインは使えないので作り直す。作業ファイルはスクラッチパッドか一時ディレクトリに置き、終わったら消す。
+
+言い換えで意味が変わっていないかは、`suiko diff <変更前> <変更後>` でも確かめられる（0.4.2 から）。数値、否定、モダリティ、因果、固有名詞が変わった箇所を指す（`revision.md` の点検の段階 5）。
 
 ## 出典と更新の確認先
 
 取り込んだ元と、その時点の版。上流が更新されたら、右の欄のファイルに反映する。
 
-| 元 | URL | 取り込んだもの（2026-09-19 時点） | 更新時に見直す先 |
+| 元 | URL | 取り込んだもの（2026-09-19 に取り込み、2026-12-08 に追随） | 更新時に見直す先 |
 |---|---|---|---|
-| nwiizo/suiko | https://github.com/nwiizo/suiko （crates.io: https://crates.io/crates/suiko ） | CLI 0.3.8（nix、GitHub release）。`skills/suiko/references/` の translationese.md、forbidden-patterns.md、revision-guide.md、readability-antipatterns.md、`eval/technical-wording.md`、`eval/calibration.md`。CHANGELOG は https://github.com/nwiizo/suiko/blob/main/CHANGELOG.md | 新しい検出カテゴリは `ai-syntax.md` の表と `.suiko.toml` の `disabled_rules`。版は `.config/nix/pkgs/suiko.nix`。校正結果の変化は本ファイルの「信号の信頼度」 |
+| nwiizo/suiko | https://github.com/nwiizo/suiko （crates.io: https://crates.io/crates/suiko ） | CLI 0.4.3（nix、GitHub release）。`skills/suiko/references/` の translationese.md、forbidden-patterns.md（いまの題は「定型表現を読み直すときの判断」）、revision-guide.md、readability-antipatterns.md。CHANGELOG は https://github.com/nwiizo/suiko/blob/main/CHANGELOG.md | 新しい検出カテゴリは `ai-syntax.md` の表と `.suiko.toml` の `disabled_rules`。版は `.config/nix/pkgs/suiko.nix`。重みの扱いは本ファイルの「指摘の振り分け」 |
+| nwiizo/suiko-eval | https://github.com/nwiizo/suiko-eval | `eval/technical-wording.md` と `eval/calibration.md`（もとは nwiizo/suiko にあった） | 本ファイルの「信号の信頼度」の記録と、`ai-vocabulary.md` の技術比喩の行 |
 | coji/natural-japanese | https://github.com/coji/natural-japanese | suiko の元。references は同一。判断台帳とスイープ改稿の罠は `skills/natural-japanese/references/revision-guide.md` | 本ファイルの「判断台帳」「一律に直さない」 |
 | p1ass/textlint-rule-preset-ai-words-ja | https://github.com/p1ass/textlint-rule-preset-ai-words-ja （npm: https://www.npmjs.com/package/textlint-rule-preset-ai-words-ja ） | 1.2.1。辞書 55 語（README の「検出する単語」表、`src/dictionary.ts`）、`no-short-topic-comma` | 語の追加・削除は `ai-vocabulary.md` の表。`.textlintrc.json` のオプション。版は `.config/nix/pkgs/textlint-ja/package.json` |
 | textlint-ja/textlint-rule-preset-ai-writing | https://github.com/textlint-ja/textlint-rule-preset-ai-writing （npm: https://www.npmjs.com/package/@textlint-ja/textlint-rule-preset-ai-writing ） | 1.7.0。5 ルール（no-ai-list-formatting、no-ai-hype-expressions、no-ai-emphasis-patterns、no-ai-colon-continuation、ai-tech-writing-guideline） | ルールの追加は `.textlintrc.json`（severity を warning で明記する）。版は `.config/nix/pkgs/textlint-ja/package.json` |

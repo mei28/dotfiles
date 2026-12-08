@@ -65,24 +65,43 @@ Rex のサーバーは launchd から起動していて、その環境にはこ�
 ## エージェント連携
 
 2026-12-08 に、Rex のエージェント連携を入れ直した。
-コマンドパレットの Install Rex for Agents で入れたもので、`rex skill setup` と同じものが入る。
+コマンドパレットの Install Rex for Agents（`rex skill setup` と同じ）で入れ、そのあとでフックを書き換えた。
 
-- Claude Code と Codex の SessionStart フック（`.claude/settings.json`、`.codex/hooks.json`）
-- rex スキル（`.claude/skills/rex/`、dotfiles の外の `~/.agents/skills/rex/`）
+| もの | 置き場所 | 管理のしかた |
+|---|---|---|
+| rex スキル（Claude Code 用） | `.claude/skills/rex/SKILL.md` | 公式のスタブをそのままコミットしている |
+| rex スキル（Codex と opencode 用） | `~/.agents/skills/rex` | home-manager（`modules/codex.nix`）が `.claude/skills/rex` へのリンクを張る |
+| SessionStart フック | `.claude/settings.json`、`.codex/hooks.json` | 公式の行を `.claude/hooks/rex-session-start.sh` の呼び出しに置き換えた |
 
-フックもスキルも `rex` を呼ぶので、.bashrc が `REX_BIN_DIR` を PATH の先頭に戻していることが前提である。
-2026-11-26 にいったん外したのは、起動ファイルが PATH を組み直して `rex` が消えていたからである。
-フックは `2>/dev/null || true` で失敗を隠したまま、何もしていなかった。
-フックを入れる 2 つのファイルは、Rex のない Linux も含めた全ホストで共通である。
-Rex の外で起動したエージェントや Rex のないホストでは、フックが `rex` を見つけられず、何もせずに終わる。
+スタブは `rex __internal skill` を実行させるだけで、ガイドの本文は Rex 本体が毎回出す。
+Rex を更新すれば、エージェントに渡るガイドも新しくなる。
+スタブ自体の版（`metadata` の `rex-stub`）が上がったときは、`just skills-upstream` が差分を示す。
 
-動いているかどうかは、新しく始めた Claude Code のセッションに「You're running in a Rex terminal.」の案内が入っているかで確かめる。
-フックは失敗しても何も出さないので、案内の有無で見るしかない。
-`rex skill status` で current と出ることも確かめる。
+公式のフックは `2>/dev/null || true` で失敗をすべて隠す。
+2026-11-26 までは `rex` が PATH になく、フックが一度も動いていないのに気づけなかった。
+`rex-session-start.sh` は何もしない場合を条件で分けている。
+
+- Rex の外（`REX_BIN_DIR` がない）：何もせずに終わる。Rex のない Linux も、フックを入れる 2 つのファイルを共有しているので、ここに当たる。
+- herdr の中（`HERDR_ENV=1`）：何もせずに終わる。ペインを持っているのは herdr で、Rex が知らせる位置は、herdr が動いているペインを指してしまうからである。
+- それ以外：`$REX_BIN_DIR/rex __internal session-start` を実行し、失敗すればフックの失敗として表に出す。
+
+動いているかは、新しく始めた Claude Code のセッションに「You're running in a Rex terminal.」の案内が入っているかで確かめる。
+フックの行が公式の文字列と違うので、`rex skill status` は `missing` と表示する。
+この表示は想定どおりなので、`rex skill setup` を実行し直さない。
+実行すると、公式のフックがもう一つ足される。
+Codex は、変わったフックを各ホストで一度 `/hooks` から承認するまで実行しない。
 
 Rex のサーバーが再起動すると、フックが知らせた会話を使って Claude Code が同じ会話で戻る（まだ試していない）。
 Claude Code の信頼ルールは Rex に組み込まれている。
 init.lua の `resume.trust.claude.dir` は再開するディレクトリを絞る設定なので、足していない。
+
+## Rex で並列作業をするとき
+
+複数のエージェントを Rex の中で並べて動かす手順は `niwashi` スキルにあり、Rex での操作は `.claude/skills/niwashi/references/rex.md` に書いてある。
+Rex がエージェントの状態（作業中、承認待ち、待機中）を知るのは、エージェント自身が OSC 7501 で報告したときだけである。
+Claude Code はこの報告をする。
+Codex の実行ファイルにも報告の処理が入っているが、実際の動作はまだ確かめていない。
+opencode と agy は報告しないので、Rex では並列作業の対象にしていない。
 
 ## ほかのマシンの Rex に接続するとき
 

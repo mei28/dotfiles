@@ -1,0 +1,53 @@
+# スキルの上流
+
+上流から取り込んだスキルと、取り込んだ時点の版の一覧である。
+`just skills-upstream` が下の表を読み、上流が変わったかどうかを一行ずつ表示する。
+表示は判断の材料にとどめ、取り込むかどうかは毎回人が決める。
+取り込んだら、同じコミットで `pin` と `imported` を更新する。
+
+`kind` ごとの確かめ方は次のとおりである。
+
+| kind | `source` と `path` | `pin` | 変わったとみなす条件 |
+|---|---|---|---|
+| `github-path` | `owner/repo` とその中のパス | コミットの sha の先頭 | そのパスに触れた最新のコミットが `pin` でない |
+| `github-release` | `owner/repo` | タグ | 最新のリリースのタグが違う |
+| `gist` | gist の id | リビジョンの先頭 | 最新のリビジョンが違う |
+| `url-sha256` | URL | 本文の sha256 | 本文の sha256 が違う |
+| `rex-stub` | （使わない） | スタブの版 | `rex skill setup` が書くスタブと `.claude/skills/rex/SKILL.md` が違う。Rex の中で実行する |
+
+## 追っている上流
+
+| skill | kind | source | path | pin | imported |
+|---|---|---|---|---|---|
+| grill-me | github-path | mattpocock/skills | skills/productivity/grilling | 72188b29 | 2026-12-08 |
+| grill-me | github-path | mattpocock/skills | skills/productivity/grill-me | fcf00715 | 2026-12-08 |
+| marimo-notebook | github-path | marimo-team/skills | skills/marimo-notebook | 06770e79 | 2026-08-20 |
+| herdr | github-release | herdrdev/herdr | - | v0.9.5 | 2026-12-08 |
+| japanese-tech-writing | gist | fd287c3133457c4fd8f5601d34aa817d | - | 8f2d5761 | 2026-10-21 |
+| japanese-tech-writing | url-sha256 | https://imoz.jp/humanizer.ja.txt | - | 3c73f4120d759f48e6cbe56c56dd747e7a8ed3500644c3f8264b54bf6b16ae7b | 2026-12-08 |
+| tech-writing | url-sha256 | https://imoz.jp/humanizer.en.txt | - | 57885b973daf362ae6f2c3655d79089081af8b698a4ed3f4716b040a1fbf5008 | 2026-12-08 |
+| japanese-tech-writing | github-path | nwiizo/suiko | skills/suiko/references | 5f243ca7 | 2026-12-08 |
+| japanese-tech-writing | github-release | nwiizo/suiko | - | v0.4.3 | 2026-12-08 |
+| japanese-tech-writing | github-path | nwiizo/suiko-eval | eval | 9da922e7 | 2026-12-08 |
+| japanese-tech-writing | github-release | p1ass/textlint-rule-preset-ai-words-ja | - | v1.2.1 | 2026-10-21 |
+| rex | rex-stub | Rex | - | 2 | 2026-12-08 |
+
+各行の取り込み先は次のとおりである。
+
+- grill-me：二つの上流（`grilling` と `grill-me`）を一つのスキルにまとめた。ローカルで変えた点は `grill-me/SKILL.md` の Sources にある。
+- marimo-notebook：上流のスキルをそのまま置いている。
+- herdr：`herdr/SKILL.md` は上流の `skills/herdr/SKILL.md` と同じものである。本体の版は `flake.nix` で固定している。
+- japanese-tech-writing と tech-writing：取り込みの記録は `japanese-tech-writing/references/third-party-notices.md` と `upstream-humanizer.md` にある。suiko と ai-words-ja の CLI と辞書は nix（`.config/nix/pkgs/`）で固定している。
+- rex：`rex skill setup` が書くスタブをそのまま置いている。本文は Rex 本体が毎回出すので、追うのはスタブ自体の版だけである（`docs/rex.md`）。
+
+## 未導入の候補
+
+上流にあるが、まだ入れていないスキルである。
+必要になったときに入れる。
+
+| 上流 | スキル | 内容 |
+|---|---|---|
+| marimo-team/skills | jupyter-to-marimo | Jupyter のノートブックを marimo に変換する |
+| marimo-team/skills | marimo-batch | ノートブックを定期実行できる形に整える |
+| marimo-team/skills | anywidget | marimo で使う独自のウィジェットを作る |
+| marimo-team/skills | wasm-compatibility | ノートブックが WASM で動くかを確かめる |

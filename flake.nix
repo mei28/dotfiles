@@ -33,7 +33,7 @@
       url = "github:mei28/kasane";
     };
     herdr = {
-      url = "github:herdrdev/herdr/v0.9.3";
+      url = "github:herdrdev/herdr/v0.9.5";
     };
     tmux-mutagen-status = {
       url = "github:mei28/tmux-mutagen-status";

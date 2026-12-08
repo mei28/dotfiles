@@ -163,7 +163,7 @@ if [ -f "$textlint_out" ]; then
 fi
 
 echo "== suiko =="
-suiko_args=(lint --config "$SUIKO_CONFIG" --experimental --reading-load)
+suiko_args=(lint --config "$SUIKO_CONFIG")
 if [ -n "$genre" ]; then
   suiko_args+=(--genre "$genre")
 fi

@@ -8,8 +8,10 @@ genre = "tech"
 # fail_on is intentionally unset: findings never change the exit code.
 # Findings are suspicions to judge in the ledger, not errors.
 
-# lint.sh always passes --experimental, so these are disabled by name.
-# Reasons come from suiko's own calibration notes (eval/calibration.md, revision-guide.md):
+# suiko 0.4 runs every rule by default; we use them as they are and write none of our own.
+# A rule is disabled only after it misfired on real text, with the reason written here.
+# Reasons come from suiko's calibration notes (nwiizo/suiko-eval eval/calibration.md and
+# skills/suiko/references/revision-guide.md):
 #   nominal_ending              inverted detector (zero 体言止め is suspicious); conflicts with
 #                               this skill's norm that bans 体言止め in running prose
 #   repeated_sentence_lead      fires on 61% of human documents (length-confounded threshold)

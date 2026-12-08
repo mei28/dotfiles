@@ -1,449 +1,342 @@
 ---
 name: niwashi
-description: Run independent tasks in parallel — one bonsai git worktree per task, each opened as its own herdr workspace with its own agent, plus an integration worktree whose agent merges accepted branches and verifies them before anything lands on the base branch, all supervised from this session. Use when a request splits into tasks that touch disjoint files and should progress at the same time. Requires HERDR_ENV=1.
+description: Run independent tasks in parallel - one bonsai worktree and one agent per task, opened in herdr or Rex, plus an integration worktree where this session merges accepted branches and runs the tests before anything lands. This session decomposes, briefs, supervises, harvests, and integrates. Use when a request splits into tasks that touch disjoint files and should progress at the same time. Requires running inside herdr (HERDR_ENV=1) or Rex (REX_BLOCK set).
 ---
 
 # niwashi
 
-Split a request into independent tasks, give each task a worktree, a workspace, and an agent,
-then supervise all of them from here. Accepted branches meet in an integration worktree first;
-the base branch moves only when the user says how.
+Split a request into independent tasks, give each task a worktree and an agent, and supervise
+them from here. Accepted branches meet in an integration worktree first; the base branch moves
+only when the user says how.
 
 | Layer | Owner |
 |---|---|
 | worktree create / name / remove | bonsai |
-| workspace, pane, agent lifecycle | herdr |
-| decompose, brief, supervise, harvest, rework, land | this session |
-| merge accepted branches, fix glue, resolve conflicts on request | the integration agent |
-| tear down — closing anything, removing a worktree | the user, per step 11 |
+| where agents run: open, start, send, read, keys, status, close | herdr or Rex, through `references/<env>.md` |
+| decompose, brief, supervise, harvest, integrate, land | this session |
+| the work inside one task, with commits on its own branch | the task agent |
+| accepting, conflicts, landing, teardown, answers to a blocked agent | the user |
 
-Read the `herdr` skill first. It is the source of truth for herdr's concepts and CLI, including
-the rule that workspace/tab/pane ids compact when things close. This skill adds only what a
-fan-out needs on top: `worktree open`, launching an agent in the workspace's own pane, and status
-polling by agent name.
+## Pick the environment
 
-Agent names are the durable handle. Ids are not — re-read them from `herdr agent list` at the
-moment you need them.
+```bash
+if [ "${HERDR_ENV:-}" = 1 ]; then ENV=herdr
+elif [ -n "${REX_BLOCK:-}" ]; then ENV=rex
+else echo "niwashi needs herdr or Rex" >&2; exit 1
+fi
+```
+
+herdr running inside Rex sets both; herdr wins, because herdr is the one that sees each agent.
+Rex sees only herdr's whole screen.
+
+Read `references/$ENV.md` now. It maps the operations this file names (open, start, send,
+read, keys, status, close) to commands, lists the agent kinds that environment can supervise,
+and adds its own preflight. The tool's own CLI guide is the `herdr` skill or the `rex` skill.
 
 ## When to use
 - One request splits into 2-4 tasks whose file scopes do not overlap.
-- Each task is worth a whole agent — a few minutes of work or more.
+- Each task is worth a whole agent: a few minutes of work or more.
 
 ## When not to use
 - Tasks touch the same files. Serialize them instead and say so.
-- `HERDR_ENV` is not `1`. Stop; this skill has no non-herdr path.
-- You are already running as a niwashi child. Nesting is not allowed.
+- Neither herdr nor Rex. Stop; there is no other path.
+- You are a niwashi child (task or integration agent). Nesting is not allowed.
 
 ## 1. Preflight
 
 Every check is a stop condition. Report the failure and stop; do not route around it.
 
 ```bash
-[ "$HERDR_ENV" = "1" ]
-command -v herdr
 command -v bonsai
-git status --porcelain
+git status --porcelain        # must print nothing
 [ -f .bonsai.toml ]
+git check-ignore -q .tmp/niwashi/brief.md
 bonsai list
 BASE=$(git branch --show-current); [ -n "$BASE" ]
 ```
 
-Check the two binaries separately. `command -v herdr bonsai` exits 0 when only one of them
-resolves, so a single call would pass with bonsai missing.
+Then run the preflight in `references/$ENV.md`.
 
-- Not inside herdr, or either tool missing → stop.
-- `git status` non-empty → stop and ask the user to commit or stash. Worktrees branch from the
-  base commit, so uncommitted work would not be in them.
-- No `.bonsai.toml` → bonsai is not initialized here. Test the file, not the output of
-  `bonsai list`: without it `bonsai list` still prints a normal table and only `bonsai add`
-  fails. Ask before running `bonsai init` — it writes `.bonsai.toml` and appends `.bonsai/` to
-  `.gitignore`. Do not reach for `bonsai init --dry-run` to preview that; as of bonsai 0.1.5 it
-  performs the write.
-- `bonsai list` is for reading existing worktrees, so a branch name already taken shows up here.
-- `$BASE` is the branch checked out where this skill was invoked. Every task branch and the
-  integration branch fork from it, and it is where the result lands in step 10. Empty means a
-  detached HEAD → stop; there is no branch to land on.
+- Uncommitted work would not reach the worktrees, which branch from the base commit. Ask the
+  user to commit or stash.
+- Without `.bonsai.toml`, `bonsai list` still prints a table and only `bonsai add` fails. Ask
+  before `bonsai init`: it writes `.bonsai.toml` and appends `.bonsai/` to `.gitignore`.
+  `bonsai init --dry-run` writes too (bonsai 0.1.5), so do not use it to preview.
+- An empty `$BASE` is a detached HEAD: there is no branch to land on.
+- Task agents commit on their branches, so the brief and the report must never be tracked. If
+  `.tmp/` is not ignored here, stop and ask the user to ignore it (globally or in this
+  repository) before going on.
 
 ## 2. Decompose and get approval
 
-Split the request into tasks with disjoint file scopes. Default to at most 3 in flight; ask
-before going higher — each agent is a full session against that tool's quota.
+Split the request into tasks with disjoint file scopes. Run at most 3 at once unless the user
+agrees to more; each agent is a full session against a quota. Present this table and wait:
 
-Present this table and wait for approval before creating anything:
+| task | issue | branch | file scope | shared boundary | agent | review |
+|---|---|---|---|---|---|---|
+| … | title draft | i<#>-<slug> | paths | types, signatures, config keys shared with another task, or none | claude | no |
 
-| task | issue | branch | file scope | agent |
-|---|---|---|---|---|
-| … | title draft | i<#>-<slug> | … | claude |
+- shared boundary: whatever two tasks must agree on - a function's name and arguments, a type,
+  a config key. Disjoint files do not prevent a mismatch here. Each brief copies its row
+  verbatim. When the boundary is too large to settle in words, propose a first task that only
+  adds it, and start the rest after it is merged into the integration branch.
+- agent: `claude` unless the user names another kind for that row. It must be a kind
+  `references/$ENV.md` lists. Otherwise stop and ask; never substitute another agent.
+- review: `no` by default. Propose `yes` for large or risky tasks; harvest then runs
+  `/code-review` on that branch.
+- Integration line: branch `integ-<slug>`, worktree `.bonsai/integ-<slug>`, no agent. It is
+  part of the same approval.
 
-Approving the table also approves creating the issues. Right after approval, create them —
-one per task plus one parent tracking issue — following the `issue-driven` skill, which owns
-everything issue/PR-shaped for this skill. Branch names need the issue numbers, so issues
-come before worktrees.
+Approving the table approves three things: creating the issues, one per task plus a parent
+tracking issue (the `issue-driven` skill owns everything issue- and PR-shaped); creating the
+worktrees and opening them; and local commits by each task agent on its own task branch. It
+does not approve merging into the integration branch, pushing, or opening PRs.
 
-Integration: branch `integ-<slug>`, worktree `.bonsai/integ-<slug>`, agent `claude`.
+The branch name is also the agent's name and its label in the environment: `i<issue#>-<slug>`,
+within `[a-z][a-z0-9_-]{0,31}`. Issues come first, because the name needs the number.
 
-The agent is `claude` unless the user names another one for that task — `opencode`, `codex`, or
-any kind `herdr agent start --kind` accepts (step 4 launches through it). Different rows may use
-different agents; the `agent` column is what the user approves. The branch name doubles as the
-task slug and the agent name; it carries the issue number (`i<issue#>-<slug>`, per the
-issue-driven skill), so keep the slug short and stay inside herdr's agent-name rule
-`[a-z][a-z0-9_-]{0,31}`.
+## 3. Create the worktrees
 
-The integration line is part of the same approval. Propose `<slug>` from the request's subject
-(`integ-auth`, `integ-docs`). It is not a task: it gets no file scope, and its agent stays idle
-until step 9 sends it something to merge.
-
-Agent names are resolved across the whole herdr instance, not per repo. Check `herdr agent list`
-for a name already in use — another repo's run may hold it — and prefix the repo name if it does
-(`dotfiles-fix-lint`). A duplicate name would send a brief to the wrong agent.
-
-## 3. Create a worktree per task
-
-Steps 3 to 5 are per worktree: each row of the approved table, then the integration line. Run
-them for all of them before moving on to supervision, which watches the tasks at once.
+For every row, then the integration line:
 
 ```bash
-BRANCH=i123-docs-readme   # i<issue#>-<slug>; or integ-<slug> for the integration worktree
-AGENT=claude         # or opencode, or whatever the approved table says for this row
+BRANCH=i123-docs-readme          # or integ-<slug>
 bonsai add -c "$BRANCH" --base "$BASE"
 WT=$(command bonsai cd "$BRANCH")
 [ -d "$WT/.git" ] || [ -f "$WT/.git" ]
 ```
 
-`command` is required. bonsai's shell integration defines `bonsai` as a function that intercepts
-the `cd` subcommand and runs `builtin cd` on the path instead of printing it, so a bare
-`bonsai cd` assigns an empty string. Only `cd` is intercepted; every other subcommand passes
-through, which is why `bonsai add` above needs nothing special.
+`command` is required: bonsai's shell integration defines `bonsai` as a function that runs
+`builtin cd` for the `cd` subcommand instead of printing the path, so a bare `bonsai cd`
+returns an empty string.
 
-The last line is the guard: everything downstream keys off `$WT`, so confirm the path arrived.
-If it did not, read it out of `git worktree list --porcelain` instead and fix this skill.
+## 4. Open them and start the agents
 
-## 4. Open each worktree and start its agent
+Follow `references/$ENV.md`:
 
-`herdr worktree open` always creates a root shell pane and herdr has no flag to suppress it, so
-run the agent *in* that pane rather than adding a second one. The workspace stays at one pane.
-Pass the repository explicitly with `--cwd`: without an active workspace to infer it from (this
-session may run headless, or focused elsewhere), the call fails with `invalid_request`.
+1. Open the integration worktree. It gets a plain shell and no agent; the user can look around
+   in it, and you merge into it from here.
+2. For each task: open its worktree, start the agent named `$BRANCH` with the approved kind,
+   then wait with `status --registered`.
 
-```bash
-OPEN=$(herdr worktree open --cwd "$(git rev-parse --show-toplevel)" --path "$WT" --label "$BRANCH" --no-focus --json) || exit 1
-read -r WS ROOT REUSED <<<"$(printf '%s' "$OPEN" | python3 -c '
-import sys, json
-r = json.load(sys.stdin)["result"]
-print(r["workspace"]["workspace_id"], r["root_pane"]["pane_id"], str(r["already_open"]).lower())
-')"
-
-if [ "$REUSED" = "true" ]; then
-  ROOT=$(herdr tab create --workspace "$WS" --cwd "$WT" --label "$BRANCH" --no-focus |
-    python3 -c 'import sys,json; print(json.load(sys.stdin)["result"]["root_pane"]["pane_id"])') || exit 1
-fi
-
-herdr agent start "$BRANCH" --kind "$AGENT" --pane "$ROOT"
-```
-
-Keep `--no-focus` so the user stays in the pane they are in.
-
-`already_open: true` means the path already had a workspace and `$ROOT` is a pane someone else is
-using. Reuse the workspace, but give this task its own tab so nothing lands in that pane.
-
-`agent start` launches the agent inside the pane's interactive shell, attaches the durable name
-at launch, and returns only after herdr has detected the agent and found it ready for input
-(30-second default timeout). The pane stays a shell pane: Ctrl-Z drops the agent to the prompt
-and the pane survives, and the agent exiting also leaves the pane. If the agent blocks during
-startup — the folder-trust prompt on a fresh worktree — the call errors with `agent_not_ready`,
-but the name is registered and step 6 hands the block to the human like any other.
-
-A name belongs to the live agent and is cleared when that agent exits. Pre-naming an undetected
-pane is no longer possible (`agent rename` rejects panes without a detected agent); `agent start`
-attaches the handle atomically on every start instead.
-
-`--kind` must be a herdr-supported agent kind (`herdr agent start --help` lists them). If the
-user names an agent outside that list, stop and ask how it is invoked. Do not start `claude`
-instead — a task the user wanted on another agent would run on this one without them knowing.
+Write the ledger (below) as soon as the locations exist.
 
 ## 5. Brief each agent
 
-`agent start` already waited for detection, but re-check that the name resolves through the
-watcher before briefing — this also catches the `agent_not_ready` path, where the name is
-registered and the agent sits blocked:
+Write the brief into the task's worktree, then send one line:
 
 ```bash
-STATUS=~/.claude/skills/niwashi/scripts/herdr-status.sh
-"$STATUS" --registered "$BRANCH"
-PANE=$("$STATUS" "$BRANCH" | cut -f3)
-herdr pane run "$PANE" "<task text>"
+mkdir -p "$WT/.tmp/niwashi"
+# write "$WT/.tmp/niwashi/brief.md" from the template below
 ```
 
-`herdr pane run` sends the text plus a real Enter. Do not replace it with bare text writes
-(`herdr pane send-text`), which would leave the brief sitting in the composer unsubmitted.
-
-Send the task as a single line. A newline inside the text reaches the agent's TUI as a submit, so
-a multi-line brief arrives as several half-prompts and the agent starts on the first fragment.
-
-Task text template. It is one line; keep it that way when you fill it in.
-
 ```
-Task: <one line>. Branch: <branch>, already checked out in this worktree — stay in it. In scope: <paths you may change>. Out of scope: everything else; other agents own the rest of the repo. Done when: <observable condition, e.g. `just test` passes>. Do not commit; leave the changes in the working tree. When you finish, print a summary: what you changed, which files, what you verified.
+Read .tmp/niwashi/brief.md and follow it.
 ```
 
-The integration agent gets a role brief instead, so the merge briefs in step 9 can stay short:
+The terminal carries only that line. A newline inside sent text reaches the agent's TUI as a
+submit, and a long brief would arrive in pieces. The preflight confirmed that `.tmp/` is
+ignored, so neither the brief nor the report gets committed.
 
+Brief template:
+
+```markdown
+# Brief: <task, one line>
+
+- Branch: <branch>, already checked out in this worktree. Stay in it.
+- Issue: #<n>
+- Base: <BASE>
+
+## Goal
+<what to change and why>
+
+## Scope
+- In scope: <paths>
+- Out of scope: everything else. Other agents own the rest of the repository.
+
+## Shared boundary
+<the row from the approved table, verbatim, or "none">
+
+## Done when
+<observable condition, e.g. `just test` passes>
+
+## Tests to write first
+<the test list for the tdd skill, or "none: no behavior change">
+
+## Background
+<context the agent cannot get from the repository>
+
+## Rules
+- Commit on this branch as you go. Keep structural and behavioral changes in separate commits
+  (tidy-first), with Angular prefixes. Do not push, merge, or open pull requests.
+- Do not edit files outside the scope. If the task needs one, stop and say so in the report.
+- When you finish, write `.tmp/niwashi/report.md` from the template below, then stop.
+
+## Report template
+# Report: <branch>
+## Changed
+## Commits
+<`git log --oneline <BASE>..HEAD`>
+## Verified
+<commands you ran and their results>
+## Concerns
+<what the parent should check, or "none">
 ```
-Role: integration. Branch: integ-<slug>, already checked out in this worktree — stay in it. Wait for merge instructions from the parent session; do nothing until then. Do not commit on your own initiative.
-```
 
-## 6. Supervise
+## 6. Supervise in the background
 
-Watch every task agent from one call, using the names from the ledger:
+Start the wait with Bash `run_in_background`, task agents only:
 
 ```bash
-NAMES=(i123-docs-readme i124-fix-lint)
-"$STATUS" --wait "${NAMES[@]}"
+STATUS=~/.claude/skills/niwashi/scripts/$ENV-status.sh
+"$STATUS" --wait --timeout 1800 <env args from references> i123-docs-readme i124-fix-lint
 ```
 
-`NAMES` holds task agents only. The integration agent is idle by design at this point, and
-listing it here would make its `idle` look like a finished task. Step 9 waits on it by itself.
+You are notified when it exits. Until then, keep talking with the user as usual. Act on the
+exit code, then start the wait again unless everyone has settled:
 
-Act on the exit code:
-
-- `2` — still working. Call it again. Report a one-line status to the user every third call
-  (roughly every five minutes) so the wait stays visible; say nothing in between. After ten calls
-  with no agent leaving `working`, stop polling and hand it back: name the stuck agents and let
-  the user decide whether to keep waiting or look at the pane.
-- `3` — someone is blocked. End the Bash call and show the human what the agent is asking:
-  ```bash
-  herdr agent read <the name whose line says blocked> --source recent --lines 80
-  ```
-  Present that output as-is and end the turn. Never pick an approval option yourself. When the
-  user answers, send exactly what they chose with `herdr pane send-keys` or `pane send-text`,
-  then go back to `--wait`.
-- `0` — everyone settled. Harvest.
-
-Do not supervise with `herdr agent wait` — its trigger semantics depend on call context, and this
-skill's wait/retry contract lives in the script's exit codes. The script polls `herdr agent list`
-instead.
+- `0`: everyone settled. Harvest.
+- `3`: someone needs a human (blocked, or error on Rex). Read that agent's screen (op `read`)
+  and tell the user where it is (the location from the ledger) and what it asks. The user
+  answers there directly. Send an answer yourself (op `keys` or `send`) only when the user asks
+  you to send a specific one. Never choose an approval option yourself.
+- `2`: 30 minutes without anyone settling. Send one message naming who is still working, then
+  wait again.
+- `1`: the script or the environment failed. Report the output and stop.
 
 ## 7. Harvest
 
-Per worktree, in the ledger's order:
+Per task, in ledger order:
 
 ```bash
-git -C "$WT" status --porcelain
-git -C "$WT" diff --stat
+cat "$WT/.tmp/niwashi/report.md"
+git -C "$WT" status --porcelain          # leftovers: ask the agent why
+git -C "$WT" log --oneline "$BASE"..HEAD
+git -C "$WT" diff --stat "$BASE"...HEAD
 ```
 
-Run the repo's test command inside each worktree. Report per task: what changed, what passed,
-what the agent flagged. Read the diffs — a settled agent is not a correct agent.
+- Run the repository's test command inside the worktree.
+- Read the diff; a settled agent is not a correct agent.
+- Check the commit split: no commit mixes a structural change with a behavioral one.
+- If the row says `review: yes`, run `/code-review` with the branch as its target.
 
-## 8. Rework or accept
+Report per task: what changed, what passed, what the agent flagged.
 
-Harvest ends in one of three outcomes. Decide per task, not for the batch.
+## 8. Accept, rework, or abandon
 
-- Accept → step 9.
-- Abandon → say so and leave everything standing. Step 11 still needs its own yes.
-- Rework → send a follow-up to the same agent, then go back to step 6.
+Decide per task.
 
-The agent name is durable, so re-resolve the pane and reuse it:
+- Accept: step 9.
+- Abandon: say so and leave everything standing. Teardown still needs its own yes.
+- Rework: append a `## Rework <n>` section to the end of the brief, saying what to fix and the
+  done condition, then send:
+  ```
+  Read .tmp/niwashi/brief.md again, follow its last Rework section, and rewrite .tmp/niwashi/report.md.
+  ```
+  Go back to step 6.
 
-```bash
-PANE=$("$STATUS" "$BRANCH" | cut -f3)
-herdr pane run "$PANE" "<follow-up text>"
-```
+You may send rework twice per task on your own judgment; a branch taken back out of the
+integration branch (step 9) counts too. For a third, stop and show the user the report and the
+diff summary. The user picks: continue, rewrite the brief, or abandon.
 
-One line, for the same reason the first brief is one line. State only what changed:
-
-```
-Follow-up: <what to fix, one line>. Same branch and worktree — stay in it. In scope: <paths>. Done when: <observable condition>. Do not commit.
-```
-
-If the status line reads `missing`, or the pane sits at a bash prompt, the agent has exited and
-its name was cleared with it. Start it again in the same pane, which also re-attaches the name:
-
-```bash
-herdr agent start "$BRANCH" --kind "$AGENT" --pane "$PANE"
-"$STATUS" --registered "$BRANCH"
-```
-
-A restart loses the agent's conversation. Write the follow-up so it stands on its own — a whole
-brief, not a correction to something the agent no longer remembers.
+If `status` says `missing`, the agent exited and its name went with it. Start it again in the
+same location (op `start`, then `status --registered`). It has lost its conversation, which is
+why the brief lives in a file: send the same one line.
 
 ## 9. Integrate
 
-Accepted branches go into the integration branch one at a time, in the ledger's order. The base
-branch does not move here; that is step 10.
+You run the merges and the tests yourself, in the integration worktree, one branch at a time
+in ledger order. That is how you know which branch broke the build: two branches that pass
+alone can still break together.
 
 ```bash
-SLUG=auth                                  # from the integration line approved in step 2
 INTEG=$(command bonsai cd "integ-$SLUG")
 [ -d "$INTEG/.git" ] || [ -f "$INTEG/.git" ]
 ```
 
 Per accepted task:
 
-1. Ask the user once. The approval covers committing the task branch and merging it into
-   `integ-<slug>`, per `AGENTS.md`.
-2. Commit inside the task worktree with the `commit` skill.
-3. Brief the integration agent. One line, like every brief:
-   ```
-   Merge: run `git merge --no-ff <branch>` on integ-<slug>, then run `<test cmd>`. If the merge conflicts, stop without resolving and print the conflicting files. If tests fail, print the failing output and say whether it looks like an interaction between branches or a bug inside <branch>. Otherwise print a one-line summary. The merge commit is the only commit you make.
-   ```
-4. Wait on it alone, with the same exit-code handling as step 6:
+1. Ask the user once to merge `<branch>` into `integ-<slug>`.
+2. Merge and test:
    ```bash
-   "$STATUS" --wait "integ-$SLUG"
+   git -C "$INTEG" merge --no-ff "$BRANCH"
+   # then run the test command inside "$INTEG"
    ```
-5. Read what it printed and branch on the outcome.
+3. Branch on the outcome.
 
-Merging one branch at a time is what tells you which one broke the build. Two branches that
-each pass alone can still break together.
+Passed: next task.
 
-### Passed
+Conflict: `git -C "$INTEG" merge --abort`, then ask the user which way to go. Do not resolve it
+yourself.
+- Send back (default): rework the task (step 8) with "merge integ-<slug> into this branch and
+  resolve the conflicts in <files>".
+- Resolve in the integration worktree: with the user's yes, start an agent in the integration
+  location (op `start`), write `$INTEG/.tmp/niwashi/brief.md` asking it to redo the merge and
+  resolve <files>, and send the one line. That yes also covers its commits on `integ-<slug>`.
+  Read `git -C "$INTEG" log` and the diff before the next merge.
 
-Next task.
-
-### Conflict
-
-Ask the user which way to go; do not resolve it yourself. The default is to send it back,
-because the agent that wrote the branch knows the intent:
-
-- Send back: abort the merge, then follow up the task agent and take that task through steps
-  6, 7, and 8 again before returning to 3.
-  ```bash
-  git -C "$INTEG" merge --abort
-  ```
-  ```
-  Follow-up: merge integ-<slug> into <branch> and resolve the conflicts in <files>. Same branch and worktree — stay in it. Done when: no conflict markers remain and `<test cmd>` passes. Do not commit.
-  ```
-- Resolve here: brief the integration agent, then review its resolution before completing the
-  merge. The merge commit is still covered by the approval in 1.
-  ```
-  Resolve: the merge of <branch> on integ-<slug> is conflicted in <files>. Resolve it and leave the merge in progress; do not commit. Done when: no conflict markers remain and `<test cmd>` passes.
-  ```
-  ```bash
-  "$STATUS" --wait "integ-$SLUG"
-  git -C "$INTEG" diff --cached
-  git -C "$INTEG" commit --no-edit
-  ```
-
-### Tests fail, bug inside the branch
-
-Undo the merge so the integration branch stays green, then send that task to rework in step 8:
+Tests fail, bug inside the branch: undo the merge right away, before any other merge, so
+`HEAD~1` is the state before it. Then rework the task.
 ```bash
 git -C "$INTEG" reset --hard HEAD~1
 ```
-Run this right after the failed merge and before any other merge, so `HEAD~1` is the state
-before it.
 
-### Tests fail, interaction between branches
-
-This glue belongs to no task branch, so the integration agent owns it:
-```
-Fix: <what breaks and why>. In scope: <paths>. Done when: `<test cmd>` passes. Do not commit; leave the changes in the working tree.
-```
-When it settles, read `git -C "$INTEG" diff` yourself, ask the user for commit approval, and
-commit with the `commit` skill in the integration worktree.
+Tests fail, interaction between branches: the fix belongs to no task branch. Ask the user
+whether to start an agent in the integration location for it, as for a conflict. Its commits
+on `integ-<slug>` are covered by that yes; read them before going on.
 
 ## 10. Land
 
-When every accepted task is in and the integration worktree passes, report and stop:
+When every accepted task is in and the tests pass in the integration worktree, report and stop:
 
 ```bash
 git -C "$INTEG" diff --stat "$BASE...integ-$SLUG"
+git -C "$INTEG" log --format=%s "$BASE..integ-$SLUG"
 ```
 
-Give the user the diff stat, the test result, and the list of glue commits. Then ask how to land.
-Landing shape and PR mechanics follow the `issue-driven` skill. The default is one PR from
-the integration branch whose body lists `Closes #N` for every child issue; per-task PRs only
-when the batch is small or the user asks to go one by one. Shapes they may name:
+Give the user the diff stat, the test result, and any commits made in the integration
+worktree. Then ask how to land. The default is one pull request from `integ-<slug>` whose body
+has `Closes #N` for every child issue (`issue-driven` skill). Pushing and opening the PR each
+need their own approval.
 
-- Pull request (default). `push` and `pr create` need their own approval per `AGENTS.md`; run
-  them only when the landing instruction included them:
-  ```bash
-  git push -u origin "integ-$SLUG"
-  gh pr create --base "$BASE"   # body: Closes #<child> ... for every child issue
-  ```
-  Merge and post-merge cleanup are the issue-driven skill's steps 5-6: the user merges by
-  default, verify MERGED yourself, propose cleanup, run it only on a yes.
-- Local merge, in this session's checkout, which is on `$BASE`. Nothing lands on GitHub, so
-  nothing auto-closes; close the child issues manually right after and say you did:
-  ```bash
-  git merge --no-ff "integ-$SLUG"
-  ```
-  then run the test command here.
+Merge method for that PR: if the commit subjects include both `refactor` and any of `feat`,
+`fix`, or `perf`, use a merge commit so the split survives on the base branch. Otherwise
+squash.
 
-Run the landing yourself. The integration agent's job ended with the last green merge.
+A local merge into `$BASE` is the other shape the user may ask for. Nothing then closes the
+issues on GitHub; close them right after and say so.
 
-## 11. Tear down — only when the user says so
+## 11. Tear down only when the user says so
 
-Nothing is closed or removed until the user says so in the message just before it. This is a
-separate decision from the merge, and it stays separate when the merge has just succeeded.
+Nothing is closed or removed until the user says so in the message just before it. Approval to
+merge, push, or land is not approval to tear down, and approval for one branch is not approval
+for the next. For PR-landed branches the trigger is the `issue-driven` skill's: the user merges,
+you verify `MERGED`, then you propose cleanup with its exact scope.
 
-For PR-landed branches, the trigger comes from the issue-driven skill: the user merges on
-GitHub (default) and reports it; you verify with `gh pr view --json state`, then propose
-cleanup showing the exact scope. Never detach teardown from that verification.
-
-Approval to commit, merge, or push is not approval to tear down. Approval for one branch is not
-approval for the next. Silence is not approval.
-
-These are the destructive calls. Do not run them unasked, and do not run them as cleanup after a
-failure either:
-
-| call | destroys |
-|---|---|
-| `herdr workspace close` | the workspace and every pane in it |
-| `herdr tab close`, `herdr pane close` | the pane and whatever is running in it |
-| `bonsai remove`, `bonsai prune` | the worktree checkout |
-
-The integration workspace and worktree are on this list like any other. A landed integration
-branch whose worktree is still standing is as normal an end state as a merged task branch.
-
-When the work settles, report the state and print the commands. Do not run them:
-
-```bash
-# when you are done with <branch>:
-herdr workspace close "$WS"
-bonsai remove "$BRANCH"
-```
-
-If the user does say yes, repeat the scope back first — which branches, and whether it covers the
-workspace, the worktree, or both — then run only what they named, in that order. herdr closes the
-workspace; bonsai owns the worktree, so remove it with `bonsai remove`, never
-`herdr worktree remove`.
-
-A merged branch whose worktree is still standing is a normal end state, not an untidy one. Leave
-it and record it in the ledger.
+When the work settles, report the state and print the commands from `references/$ENV.md`
+(op `close`) plus `bonsai remove <branch>`. Do not run them. If the user says yes, repeat the
+scope back first, then run only what they named. bonsai owns the worktrees; never remove one
+through herdr or Rex. A merged branch whose worktree still stands is a normal end state.
 
 ## Ledger
 
-Write `.tmp/bonsai-herdr.md` when the worktrees are created, and update it after briefing, after
-harvest, and after anything is torn down:
+Write `.tmp/niwashi/ledger.md` in this checkout when the worktrees are created, and update it
+after briefing, harvest, each merge, and any teardown:
 
 ```
-| task | issue | pr | branch | worktree | workspace | agent | command | status | teardown |
+| task | issue | pr | branch | worktree | env | location | agent | status | reworks | teardown |
 ```
 
-The integration worktree gets a row too, with `integration` in the `task` column.
-
-`teardown` is `open` or `closed`, and it records what was actually run. Never write `closed` for a
-worktree you left standing. A ledger that disagrees with `git worktree list` is worse than no
-ledger, because the next session rebuilds state from it.
-
-herdr's ids go stale; branch names, paths, and agent names do not. After an interruption, rebuild
-state from this file plus `herdr agent list`, and reconcile the `issue`/`pr` columns with
-`gh issue view` / `gh pr view` — never from ids or issue numbers remembered earlier in the session.
+The integration worktree gets a row with `integration` in the task column. `teardown` records
+what was actually run: never write `closed` for something left standing. After an interruption,
+rebuild state from this file, the environment's own listing (`references/$ENV.md`), and
+`gh issue view` / `gh pr view`, never from ids or numbers remembered earlier in the session.
 
 ## Notes
 
-- Child agents load the shared `AGENTS.md` themselves — Claude Code through `~/.claude/CLAUDE.md`,
-  opencode through `~/.config/opencode/AGENTS.md` — so TDD and tidy-first already apply. Do not
-  restate them in the task text.
-- Children must not run this skill. Depth is 1. The integration agent is a child too.
-- Task agents do not commit. The parent reviews the diffs and commits after the user approves.
-  The integration agent's only commits are merge commits, each covered by an acceptance approval
-  in step 9; glue fixes are committed by the parent.
-- A worktree is a separate checkout, so `.tmp/` is not shared with the children. Everything they
-  need goes in the task text.
-- A fresh worktree path is new to the agent, so the first run there can ask the user to trust the
-  folder. `agent start` reports this as an `agent_not_ready` error after registering the name; in
-  supervision it surfaces as `blocked` and goes to the human like any other prompt.
-- `herdr worktree open` returns `already_open: true` when that path already has a workspace.
-  Reuse it instead of opening a second one.
+- Child agents load the shared `AGENTS.md` themselves, so TDD and tidy-first already apply.
+- Children never run this skill. The integration agent, when there is one, is a child too.
+- A worktree is a separate checkout. Only what you write into its `.tmp/niwashi/` reaches the
+  agent.
+- The first agent started in a fresh worktree may ask the user to trust the folder. It shows up
+  as blocked, or as a `starting` that never registers; hand it to the user like any prompt.

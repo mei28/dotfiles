@@ -39,6 +39,9 @@ Violating any of these sends the work back. There are no exceptions.
 - Structural and behavioral changes never share a commit; the structural one goes first:
   the `tidy-first` skill.
 - Ask before commit, push, and PR creation. Present what changed and its blast radius.
+  Approving a `niwashi` decomposition table counts as asking for the local commits each task
+  agent makes on its own task branch; merging into the integration branch, pushing, and PR
+  creation still need their own approval.
 - Ask before closing a pane, tab, or workspace, and before removing a worktree. Merging is not
   permission to tear down. Leave the worktree standing until told otherwise.
 - Never add CLAUDE CODE signatures or `Co-Authored-By` trailers to commits.
@@ -81,7 +84,6 @@ Ask me before acting on this section in each case below. I remove a case once it
 needs asking. A disagreement outside the listed cases is settled by this section; it is not an
 uncertainty under the Hard Rules.
 
-- The disagreement is on a convention.
 - The disagreement is on behavior.
 - You judge that a document mentions the disagreement.
 
@@ -126,7 +128,8 @@ Confirmation, signatures, and the test gate are in Hard Rules.
 - Angular.js prefixes: `feat` / `fix` / `docs` / `style` / `refactor` / `perf` / `test` / `chore`;
   include rationale, context, and purpose in the body.
 - Grouping strategy and message details: the `commit` skill.
-- When instructed, isolate feature-branch work in a worktree via `bonsai` (avoid raw `git worktree`):
+- When instructed, isolate feature-branch work in a worktree via `bonsai` (avoid raw `git worktree`;
+  `~/dotfiles/docs/bonsai.md`):
   `bonsai add -c <branch> --base <base-branch>` → `bonsai cd <branch>` → after merge `bonsai remove <branch>`.
   Check current state with `bonsai list` or `bonsai status`.
   Skip the worktree when the change is too small to be worth one, or when the files have to be
@@ -139,15 +142,19 @@ edits and investigation do not need one.
 
 - Issue creation always needs the user's approval first (the niwashi decomposition table
   doubles as that approval when it lists the issues).
-- Branch, worktree, herdr workspace, and herdr agent all share one name: `i<issue#>-<slug>`.
+- Branch, worktree, and the agent's name and label (in herdr or Rex) all share one name:
+  `i<issue#>-<slug>`.
 - PR bodies carry `Closes #N` per task issue, so merging closes them. Default merge is squash.
+  A PR whose commits include both a `refactor` commit and a `feat` / `fix` / `perf` commit uses
+  a merge commit instead, so the structural/behavioral split survives on the base branch.
   `Closes` auto-closes only when the PR's base is the repo's default branch; otherwise close
   the issues manually after the merge.
 - By default the user merges PRs on GitHub; after they report it, verify with
-  `gh pr view --json state`, then propose cleaning up that branch's workspace and worktree and
-  run it only on confirmation. Run `gh pr merge` yourself only when told to.
+  `gh pr view --json state`, then propose cleaning up where that branch's agent ran (a herdr
+  workspace or a Rex tab) and its worktree, and run it only on confirmation. Run
+  `gh pr merge` yourself only when told to.
 - Never pass `--delete-branch` to `gh pr merge` — it deletes the local branch too, and post-merge
-  cleanup is scoped to workspace + worktree by design.
+  cleanup is scoped to the agent's location and the worktree by design.
 - Procedure detail (issue template, progress comments, integ vs per-task PRs, parent tracking
   issue, cleanup commands): the `issue-driven` skill. `niwashi` defers to it.
 

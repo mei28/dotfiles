@@ -13,20 +13,22 @@
 #   --registered  poll until every name has a detected agent behind it
 #   --wait        poll until someone is blocked or everyone has settled
 #
-# The skill names a pane before launching claude in it, so a name on its own proves nothing.
-# `starting` is the window between the rename and herdr recognizing the agent.
-#
-# Exit codes:
+# Exit codes (the same contract as rex-status.sh):
 #   0  everyone settled (idle / done / unknown), or --registered succeeded
 #   2  --wait hit its timeout while agents were still working; call again
 #   3  at least one agent is blocked and needs a human answer
 #   1  usage error, herdr error, or --registered timed out
 #
-# The default --wait timeout stays under Claude Code's 120s Bash timeout so the call
-# returns on its own instead of being killed. Re-invoke while it exits 2.
+# `agent start` attaches the name when it launches the agent, so `starting` (a name without a
+# detected agent) is rare; `--registered` still confirms the name resolves before a brief.
 #
-# This always re-reads `herdr agent list`. herdr's pane ids compact when panes close, and
-# `herdr agent wait` is edge-triggered, so a missed transition never fires again.
+# The default --wait timeout fits a foreground Bash call. niwashi runs --wait in the background
+# with --timeout 1800 instead; exit 2 then means 30 minutes without a change, worth one message
+# to the user before waiting again.
+#
+# This always re-reads `herdr agent list` instead of trusting ids remembered from an earlier
+# call, and does not use `herdr agent wait`, whose wait starts at the call and so misses a
+# transition that happened just before it.
 set -euo pipefail
 
 mode="snapshot"

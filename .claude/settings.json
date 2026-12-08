@@ -23,8 +23,7 @@
     "kaggle-submit": "name-only",
     "kaggle-journal": "name-only",
     "kaggle-research": "name-only",
-    "kaggle-retro": "name-only",
-    "deslop": "name-only"
+    "kaggle-retro": "name-only"
   },
   "hooks": {
     "PostToolUse": [
@@ -150,7 +149,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
+            "command": "\"$HOME/.claude/hooks/rex-session-start.sh\" claude",
             "timeout": 5
           }
         ]

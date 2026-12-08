@@ -27,6 +27,6 @@ Create the handoff note that lets the next session pick up seamlessly. See `~/do
 
 ## Next session
 - In Claude Code: start the session by reading `.tmp/progress.md`.
-- In Codex: paste the note or ask it to read `.tmp/progress.md`. The custom `/resume` prompt is
-  shadowed by Codex's built-in session picker on codex 0.142.3 (see `codex-implement`).
+- In Codex: paste the note or ask it to read `.tmp/progress.md`. Do not rely on the custom
+  `/resume` prompt in `~/.codex/prompts`.
 - In Antigravity / opencode: ask it to read `.tmp/progress.md`.

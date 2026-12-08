@@ -33,15 +33,27 @@ See `~/dotfiles/docs/claude-codex.md` for the full workflow.
 
    **Lane B — Supervised TUI**: Use when the task is complex, approval is needed, or Lane A keeps failing.
 
-   If `$HERDR_ENV=1` and `command -v herdr` succeeds, use the herdr-assisted supervised lane. Use `$HERDR_PANE_ID` as Claude's own pane id; do not search `herdr pane list` for the current Claude pane. Split a right-hand pane with `herdr pane split "$HERDR_PANE_ID" --direction right --no-focus`, then start Codex in the repo with `herdr pane run "$CODEX_PANE" "cd <repo> && codex -p shared -a on-request"`.
+   Pick the environment with the same rule as `niwashi`: `HERDR_ENV=1` means herdr, otherwise a
+   set `REX_BLOCK` means Rex. Then follow `~/.claude/skills/niwashi/references/<env>.md`, which
+   holds the commands for each operation named below.
 
-   Poll `herdr pane list` for the Codex pane's `agent_status`. Do not treat a `herdr wait agent-status` timeout as proof that Codex is still running; status must be re-read from `pane list`. Wait for initial `idle`, then send the plan content directly with `pane run` (Lane A style — do not send `/resume`; on codex 0.142.3 it collides with Codex's built-in session-resume picker instead of running the custom prompt).
+   1. Write the plan to `.tmp/codex-implement-brief.md`, ending with: "Follow ~/.codex/AGENTS.md.
+      Keep changes focused. Do not commit."
+   2. op `open` beside this pane, then op `start` an agent of kind `codex` named
+      `codex-<slug>`, and wait with `status --registered`. On Rex, Codex has to report its
+      status (see the kinds table there); if it never registers, stop and give the user the
+      manual block below.
+   3. op `send` one line: `Read .tmp/codex-implement-brief.md and implement it.`
+   4. Run the status script with `--wait --timeout 1800` in the background. On `3`, tell the
+      user which pane is waiting and what it asks (op `read`); the user answers there. Send an
+      answer yourself (op `keys`) only when the user asks you to send a specific one. Never
+      choose an approval yourself.
+   5. When Codex settles, inspect `git diff` / `git status` yourself and update
+      `.tmp/progress.md` with the `handoff` skill. Leave the pane open; close it (op `close`)
+      only when the user says so.
 
-   Use a polling helper that returns when the Codex pane becomes `blocked` or `idle`. If it becomes `blocked`, end that Bash invocation immediately, show the exact `herdr pane read` output to the human, and wait for the user's real answer. Do not choose or send an approval automatically. After the user answers, send the selected key/text with `herdr pane send-keys` or `herdr pane send-text`, then resume polling.
-
-   When the Codex pane becomes `idle`, it is done — do not send `/handoff` (on codex 0.142.3 it is unrecognized, not the custom prompt). Instead run `git diff`/`git status` yourself and update `.tmp/progress.md` with the `handoff` skill, then close the pane with `herdr pane close`. Keep the detailed command sequence in `~/dotfiles/docs/claude-codex.md` as the source of truth.
-
-   If herdr is unavailable, present this exact block to the user as copy-paste for a **separate terminal pane**:
+   Outside herdr and Rex, present this exact block to the user as copy-paste for a
+   **separate terminal pane**:
 
    ```
    別ペインで以下を実行してください:
@@ -49,18 +61,16 @@ See `~/dotfiles/docs/claude-codex.md` for the full workflow.
    codex -p shared -a on-request
    ```
 
-   Do **not** instruct the user to send `/resume` or `/handoff`. On the Codex CLI versions
-   verified so far, `/resume` is captured by Codex's built-in session picker (it never reads
-   `.tmp/progress.md`) and `/handoff` comes back as "Unrecognized command". See the
-   "既知の別問題" note in `~/dotfiles/docs/claude-codex.md`.
-
-   Instead: paste the plan directly into the Codex pane, and when Codex goes idle, inspect
-   `git diff` / `git status` yourself and update `.tmp/progress.md` via the `handoff` skill.
+   Then ask the user to tell that Codex session to read `.tmp/codex-implement-brief.md`
+   (written as in step 1). Do not rely on the custom slash commands in
+   `~/.codex/prompts` (`/resume`, `/handoff`); give Codex the plan directly. When Codex goes
+   idle, inspect `git diff` / `git status` yourself and update `.tmp/progress.md` via the
+   `handoff` skill.
 
 5. When Codex finishes, run `git diff` (and `git status`) and summarize what changed, file by file.
 6. Update `.tmp/progress.md` (Done/Next/Open). Review the diff yourself; run `codex-review` only if the user asks for it.
 
 ## Notes
 - **Lane A failure mode**: `codex exec` in background spawns `claude mcp serve` as a subprocess. Without a TTY, MCP tool calls (Read, Bash, Edit) are auto-cancelled with "user cancelled MCP tool call". Fix: embed all needed content in the prompt; do not ask Codex to read files via MCP.
-- Orchestrating Codex from Claude still consumes Claude tokens. If Claude is near its limit, do not use this skill; tell the user to run `codex -p shared` directly and have it read `.tmp/progress.md` (not `/resume`; see Lane B).
+- Orchestrating Codex from Claude still consumes Claude tokens. If Claude is near its limit, do not use this skill; tell the user to run `codex -p shared` directly and have it read `.tmp/progress.md`.
 - Codex edits files itself; do not also edit them from Claude in parallel.
