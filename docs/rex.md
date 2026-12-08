@@ -13,6 +13,7 @@ Rex の設定の置き場所、変更の反映のしかた、サーバーとし�
 - `.config/rex/themes/kanagawa-gogh`：WezTerm に内蔵の配色 Kanagawa (Gogh) を Ghostty のテーマ形式で書き出したもの。
 
 キーと Settings の値は WezTerm の設定に合わせている。
+例外は cmd+n（新しいセッション）で、理由は keys.lua のコメントに書いてある。
 Ghostty の設定は古いので、基準にしていない。
 
 prefix は Rex が ctrl+q、Rex の中で動かす tmux と Herdr が ctrl+b である。

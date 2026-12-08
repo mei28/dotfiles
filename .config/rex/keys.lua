@@ -44,8 +44,9 @@ rex.bind("shift+enter", "pane.send_key", { key = "ctrl+j" })
 
 -- WezTerm defaults that differ from Rex's. Each line replaces the Rex default named after it.
 rex.bind("cmd+r", "client.config.reload") -- refresh the session list
-rex.bind("cmd+n", "client.window.new") -- new session
-rex.bind("shift+cmd+n", "session.new") -- new window
+
+-- cmd+n and shift+cmd+n keep Rex's defaults, a new session and a new window, although
+-- WezTerm opens a window on cmd+n: sessions are what Rex is used for here.
 
 -- Rex splits the pane on cmd+enter; WezTerm binds nothing there, so the key goes to the program.
 rex.unbind("cmd+enter")
