@@ -134,21 +134,6 @@ lint-shell:
   @echo "Linting shell scripts..."
   shellcheck --severity=warning $(git ls-files '*.sh')
 
-# Test remote setup in Docker (Ubuntu)
-test-docker-ubuntu:
-  @echo "Testing remote setup in Docker (Ubuntu)..."
-  docker build -f test/Dockerfile.ubuntu -t dotfiles-test-ubuntu .
-  docker run --rm -it dotfiles-test-ubuntu
-
-# Test remote setup in Docker (Amazon Linux)
-test-docker-amazon:
-  @echo "Testing remote setup in Docker (Amazon Linux)..."
-  docker build -f test/Dockerfile.amazonlinux -t dotfiles-test-amazon .
-  docker run --rm -it dotfiles-test-amazon
-
-# Run all tests
-test-all: check lint-shell test-docker-ubuntu test-docker-amazon
-
 # ========================================
 # Utility
 # ========================================

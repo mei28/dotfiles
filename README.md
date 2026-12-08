@@ -220,9 +220,6 @@ just info                 # ホスト一覧と設定情報
 just check                # flake 構文チェック
 just fmt                  # Nix ファイルのフォーマット
 just lint-shell           # shellcheck
-just test-docker-ubuntu   # Ubuntu Docker テスト
-just test-docker-amazon   # Amazon Linux Docker テスト
-just test-all             # 全テスト実行
 ```
 
 ---
@@ -371,31 +368,6 @@ codex mcp list
 - [docs/claude-codex.md](docs/claude-codex.md) — Claude ↔ Codex の役割分担、委譲コマンド、承認レーン、上限時のフォールバック
 - [docs/antigravity.md](docs/antigravity.md) — Antigravity CLI のセットアップと三ツール運用
 - [docs/herdr-bonsai.md](docs/herdr-bonsai.md) — herdr と bonsai による worktree 並列作業
-
----
-
-## 検証方法
-
-### Docker テスト
-
-```bash
-just test-docker-ubuntu
-just test-docker-amazon
-```
-
-### 検証スクリプト
-
-```bash
-bash test/verify-setup.sh
-```
-
-### EC2 インスタンス
-
-```bash
-curl -sSL https://raw.githubusercontent.com/mei28/dotfiles/main/remote-bootstrap.sh | bash -s -- qia-aws
-exec bash
-bash ~/dotfiles/test/verify-setup.sh
-```
 
 ---
 

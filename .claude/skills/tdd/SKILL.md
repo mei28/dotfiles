@@ -19,7 +19,7 @@ TDD does not apply to these. Proceed without saying anything:
 - One-off scripts and exploratory spikes not meant to survive.
 - Repos where the probe below finds no harness that can express the assertion.
 
-Probe in this order: `justfile` recipes matching `test*`, then package manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `Package.swift`, `Makefile`), then an existing test directory. A lint-or-build-only recipe is not a harness. `just test-all` in this dotfiles repo runs `check`, `lint-shell`, and Docker builds, none of which can assert a behavior.
+Probe in this order: `justfile` recipes matching `test*`, then package manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `Package.swift`, `Makefile`), then an existing test directory. A lint-or-build-only recipe is not a harness. This dotfiles repo has only `check`, `fmt`, and `lint-shell`, none of which can assert a behavior.
 
 Only when the change *is* testable and you are skipping TDD anyway, say so in one line with the reason, then proceed.
 

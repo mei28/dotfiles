@@ -147,4 +147,5 @@ result
 **/settings.local.json
 .tmp
 .bonsai/
-test
+# Local checks that the setup works (Dockerfiles, verify-setup.sh); not managed here.
+/test/

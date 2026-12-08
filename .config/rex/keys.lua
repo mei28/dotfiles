@@ -3,7 +3,7 @@
 -- running inside Rex.
 --
 -- Not bound, because Rex has no matching action:
---   ctrl+q b / n                        RotatePanes
+--   ctrl+q b / n                        RotatePanes (here they toggle the sidebar and move to the next tab)
 --   ctrl+q 0 / 9                        PaneSelect (activate / swap with active)
 --   ctrl+q z                            copy the previous command and its output
 --   shift+up/down, shift+pageup/down    ScrollByLine / ScrollByPage outside copy mode
@@ -25,6 +25,11 @@ rex.bind("ctrl+q>k", "pane.focus", { direction = "up" })
 rex.bind("ctrl+q>up", "pane.focus", { direction = "up" })
 rex.bind("ctrl+q>j", "pane.focus", { direction = "down" })
 rex.bind("ctrl+q>down", "pane.focus", { direction = "down" })
+
+-- Tabs and the sidebar, on the letters Herdr uses for its own (ctrl+b n / p / b).
+rex.bind("ctrl+q>n", "client.tab.next")
+rex.bind("ctrl+q>p", "client.tab.previous")
+rex.bind("ctrl+q>b", "client.sidebar.toggle")
 
 -- ctrl+q r enters resize_pane; escape or q leaves it.
 rex.bind("ctrl+q>r", "client.mode.enter", { name = "resize_pane" })
