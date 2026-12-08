@@ -140,6 +140,8 @@ result
 !.claude/skills/
 # claude.ai account sync (dir name is <org_id>_<user_id>); machine/account specific.
 .claude/skills/synced/
+# Skills deleted from the Claude Code UI land here; runtime data, not shared config.
+.claude/skills/.trash/
 !.claude/statusline.sh
 
 **/settings.local.json
