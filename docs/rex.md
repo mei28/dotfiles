@@ -7,13 +7,14 @@ Rex の設定の置き場所、変更の反映のしかた、サーバーとし�
 
 `~/.config` は dotfiles の `.config` へのリンクなので、Rex は dotfiles の中の設定を直接読む。
 
-- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua` と `settings.lua` を読み込むだけにしている。
+- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua`、`close.lua`、`settings.lua` を読み込むだけにしている。
 - `.config/rex/keys.lua`：キーバインド。移せなかった WezTerm のキーは、理由をコメントに残してある。
+- `.config/rex/close.lua`：閉じるキーと、閉じる前に確認するアクション。
 - `.config/rex/settings.lua`：Mac アプリの Settings の値と、それを反映する Apply Settings アクション。
 - `.config/rex/themes/kanagawa-gogh`：WezTerm に内蔵の配色 Kanagawa (Gogh) を Ghostty のテーマ形式で書き出したもの。
 
 キーと Settings の値は WezTerm の設定に合わせている。
-例外は cmd+n（新しいセッション）で、理由は keys.lua のコメントに書いてある。
+例外は cmd+n（新しいセッション）と閉じるキーで、理由は keys.lua と close.lua のコメントに書いてある。
 Ghostty の設定は古いので、基準にしていない。
 
 prefix は Rex が ctrl+q、Rex の中で動かす tmux と Herdr が ctrl+b である。
@@ -23,7 +24,7 @@ Rex が ctrl+b を取ると、tmux と Herdr には ctrl+b を二回押さない
 ## 変更を反映する
 
 Rex は init.lua の変更を監視していない。
-init.lua と keys.lua を書き換えたら、cmd+r（Reload Config）で読み直す。
+init.lua と、そこから読み込むファイルを書き換えたら、cmd+r（Reload Config）で読み直す。
 
 Mac アプリの Settings は init.lua からは変えられないので、settings.lua に値を書き、Apply Settings で一つずつ設定する。
 Apply Settings はコマンドパレット（shift+cmd+p か ctrl+shift+p）から実行する。
@@ -39,13 +40,19 @@ REX_CONFIG=~/.config/rex/init.lua "$rex" config check
 ```
 
 CLI の keymap にはアプリの既定のキーが含まれない。
-そのため keys.lua の `rex.unbind("cmd+enter")` には `nothing is bound to "cmd+enter"` という警告が出るが、アプリでは既定の割り当てが外れている。
+そのため keys.lua の `rex.unbind("cmd+enter")` と close.lua の `rex.unbind("alt+cmd+w")` には `nothing is bound to` という警告が出るが、アプリでは既定の割り当てが外れている。
 
 ## セッションとシェルの寿命
 
 Rex のセッションは、閉じるまで残る。
 アプリを終了してもシェルとプログラムはサーバーで動き続け、Mac を再起動するとタブ・ペイン・作業ディレクトリが戻る。
-使い捨ての作業は、終わったらペイン（cmd+w）かタブ（alt+cmd+w）を閉じる。
+使い捨ての作業は、終わったら cmd+w で閉じる。
+cmd+w はアクティブなペインを閉じ、それがタブの最後のペインならタブも閉じる（ctrl+q x も同じ）。
+セッションごと片づけるときは shift+cmd+w で閉じる。
+どの閉じるキーも、閉じる前にコマンドパレットで確認する。
+先頭の選択肢は Cancel なので、Close に移るか「cl」と打ってから Return を押す。
+タブを丸ごと閉じる alt+cmd+w とウィンドウを閉じるキーは外してある。
+アプリは cmd+q で終了し、終了してもセッションはサーバーで動き続ける。
 
 動いているシェルは、.bashrc の変更を読み直さない。
 `just update` のあとは新しいタブかペインを開く。

@@ -1,4 +1,6 @@
--- Rex configuration. keys.lua follows WezTerm's key bindings; settings.lua holds
--- the Mac app's settings and the action that applies them.
+-- Rex configuration. keys.lua follows WezTerm's key bindings; close.lua binds the
+-- closing keys, which ask first; settings.lua holds the Mac app's settings and the
+-- action that applies them.
 require("keys")
+require("close")
 require("settings")
