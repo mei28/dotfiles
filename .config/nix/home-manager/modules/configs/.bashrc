@@ -962,6 +962,22 @@ case ${OSTYPE} in
         ;;
 esac
 
+# Rex puts the server's `rex` first on PATH and in REX_BIN_DIR when it opens a terminal,
+# but login and every PATH edit above, the OS files included, push it back or drop it.
+# Put it in front again after all of them, as Rex's docs advise, so the hook and skill
+# that `rex skill setup` installs for Claude Code and Codex find the `rex` that matches
+# the server. Outside Rex the variable is unset. Earlier copies are removed first, since
+# a nested shell runs this again after brew shellenv has reordered PATH.
+if [ -n "$REX_BIN_DIR" ]; then
+    _rex_path=":$PATH:"
+    while [[ "$_rex_path" == *":$REX_BIN_DIR:"* ]]; do
+        _rex_path="${_rex_path//":$REX_BIN_DIR:"/:}"
+    done
+    _rex_path="${_rex_path#:}"
+    export PATH="$REX_BIN_DIR:${_rex_path%:}"
+    unset _rex_path
+fi
+
 # Restore original working directory after init (see guard at top of file)
 if [[ -d "$_bashrc_saved_pwd" ]]; then
     builtin cd "$_bashrc_saved_pwd"

@@ -1,6 +1,6 @@
 -- Closing keys. Every key that closes a pane, tab or session asks in the command palette
--- first. Cancel is the first row, so Return alone closes nothing: move to Close, or type
--- "cl", then Return. Rex has no setting for this; its own check asks only when the target
+-- first. Close is the first row, so Return closes and Escape cancels, as in Rex's own
+-- check. Rex has no setting for this; its own check asks only when the target
 -- has working, blocked, unread or just-finished programs, and it still asks after this one
 -- in that case. Closing with the mouse or from a sidebar menu goes straight to Rex.
 
@@ -9,8 +9,8 @@ local function ask_to_close(question)
 	local answer, why, detail = rex.ui.pick({
 		title = question,
 		items = {
-			{ id = "cancel", title = "Cancel" },
 			{ id = "close", title = "Close" },
+			{ id = "cancel", title = "Cancel" },
 		},
 	})
 	if answer == nil and why ~= "cancelled" then

@@ -1,6 +1,6 @@
 # Rex 運用メモ
 
-Rex の設定の置き場所、変更の反映のしかた、サーバーとして使い始めるときに戻す設定をまとめる。
+Rex の設定の置き場所、変更の反映のしかた、エージェント連携、ほかのマシンへの接続をまとめる。
 内容は 2026-11-26 に babalab-mac で Rex for Mac 0.1.0-preview.35 を使って確かめたものである。
 
 ## 設定の置き場所
@@ -30,13 +30,15 @@ Mac アプリの Settings は init.lua からは変えられないので、setti
 Apply Settings はコマンドパレット（shift+cmd+p か ctrl+shift+p）から実行する。
 CLI から `rex do apply_settings` を送ると、Settings > General の Remote Control が無効なあいだはアプリが受け付けない。
 
-`rex` コマンドは PATH に入っていない。
-確認するときは、バージョンに依存しないパスで呼ぶ。
+Rex はペインを開くとき、サーバーの `rex` があるディレクトリを PATH の先頭と `REX_BIN_DIR` に入れる。
+ただし、ログインとシェルの起動ファイルが PATH を組み直すので、そのままでは `rex` が後ろに回るか消える。
+そのため .bashrc の最後で、Rex のドキュメントの勧めどおり `REX_BIN_DIR` を PATH の先頭に戻している。
+Rex の外（WezTerm など）では `REX_BIN_DIR` がないので、`rex` は PATH に入らない。
+設定を確かめるときは、Rex のペインで次を実行する。
 
 ```sh
-rex="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
-REX_CONFIG=~/.config/rex/init.lua "$rex" config check
-"$rex" keymap --json | jq '.diagnostics'
+REX_CONFIG=~/.config/rex/init.lua rex config check
+rex keymap --json | jq '.diagnostics'
 ```
 
 CLI の keymap にはアプリの既定のキーが含まれない。
@@ -50,7 +52,7 @@ Rex のセッションは、閉じるまで残る。
 cmd+w はアクティブなペインを閉じ、それがタブの最後のペインならタブも閉じる（ctrl+q x も同じ）。
 セッションごと片づけるときは shift+cmd+w で閉じる。
 どの閉じるキーも、閉じる前にコマンドパレットで確認する。
-先頭の選択肢は Cancel なので、Close に移るか「cl」と打ってから Return を押す。
+先頭の選択肢は Close なので、Return で閉じ、Esc で取り消す。
 タブを丸ごと閉じる alt+cmd+w とウィンドウを閉じるキーは外してある。
 アプリは cmd+q で終了し、終了してもセッションはサーバーで動き続ける。
 
@@ -60,27 +62,31 @@ cmd+w はアクティブなペインを閉じ、それがタブの最後のペ�
 hm-session-vars.sh は `__HM_SESS_VARS_SOURCED` が立っていると何もせずに戻り、動いているシェルではこの変数が立っているからである。
 Rex のサーバーは launchd から起動していて、その環境にはこの変数がないので、新しく開いたシェルは session vars を読み直す。
 
-## サーバーとして使い始めるとき
+## エージェント連携
 
-2026-11-26 に、Rex のオンボーディングが入れたエージェント連携を `rex skill remove` で外した。
-動いていないうえに、全ホストの設定に入っていたからである。
-`rex` が PATH にないので、フックは `2>/dev/null || true` で失敗を隠したまま、何もしていなかった。
-フックを入れる `.claude/settings.json` と `.codex/hooks.json` は Rex のない Linux も含めた全ホストで共通である。
+2026-12-08 に、Rex のエージェント連携を入れ直した。
+コマンドパレットの Install Rex for Agents で入れたもので、`rex skill setup` と同じものが入る。
 
-ほかのマシンの Rex に接続したり、エージェントに Rex を操作させたりするときは、次の順で戻す。
+- Claude Code と Codex の SessionStart フック（`.claude/settings.json`、`.codex/hooks.json`）
+- rex スキル（`.claude/skills/rex/`、dotfiles の外の `~/.agents/skills/rex/`）
 
-1. `rex` を PATH に足す。
-   macOS のホストに限り、home-manager の `home.sessionPath` に `Versions/Current/Rex Server.app/Contents/MacOS` を足すのが候補である（まだ試していない）。
-2. `rex skill setup` を実行する。
-   コマンドパレットの Install Rex for Agents でも同じものが入る。
-   入るのは Claude Code と Codex の SessionStart フック（`.claude/settings.json`、`.codex/hooks.json`）と、rex スキル（`.claude/skills/rex/`、dotfiles の外の `~/.agents/skills/rex/`）である。
-3. 入ったことを確かめてから、フックとスキルをコミットする。
-   `rex skill status` で current と出ることを確かめる。
-   新しく始めた Claude Code のセッションに「You're running in a Rex terminal.」の案内が入っていることも見る。
-   フックは失敗しても何も出さないので、動いているかどうかは案内の有無で確かめる。
-4. 相手の Linux に Rex のサーバーを入れる。
-   `rex hosts add <host> ssh://<host>` と `rex server install --label <host> ssh://<host>` を実行し、`rex hosts check` で応答を確かめる。
-   sudo は要らない。
-   今のところ対応しているのは Linux だけである。
-5. 再起動後に Claude Code の会話を同じところから再開したいなら、init.lua に `rex.set("resume.trust.claude.dir", "~/<dir>")` を足す。
-   ドキュメントにある書き方で、まだ試していない。
+フックもスキルも `rex` を呼ぶので、.bashrc が `REX_BIN_DIR` を PATH の先頭に戻していることが前提である。
+2026-11-26 にいったん外したのは、起動ファイルが PATH を組み直して `rex` が消えていたからである。
+フックは `2>/dev/null || true` で失敗を隠したまま、何もしていなかった。
+フックを入れる 2 つのファイルは、Rex のない Linux も含めた全ホストで共通である。
+Rex の外で起動したエージェントや Rex のないホストでは、フックが `rex` を見つけられず、何もせずに終わる。
+
+動いているかどうかは、新しく始めた Claude Code のセッションに「You're running in a Rex terminal.」の案内が入っているかで確かめる。
+フックは失敗しても何も出さないので、案内の有無で見るしかない。
+`rex skill status` で current と出ることも確かめる。
+
+Rex のサーバーが再起動すると、フックが知らせた会話を使って Claude Code が同じ会話で戻る（まだ試していない）。
+Claude Code の信頼ルールは Rex に組み込まれている。
+init.lua の `resume.trust.claude.dir` は再開するディレクトリを絞る設定なので、足していない。
+
+## ほかのマシンの Rex に接続するとき
+
+相手の Linux に Rex のサーバーを入れる。
+`rex hosts add <host> ssh://<host>` と `rex server install --label <host> ssh://<host>` を実行し、`rex hosts check` で応答を確かめる。
+sudo は要らない。
+今のところ対応しているのは Linux だけである。
