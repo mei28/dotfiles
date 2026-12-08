@@ -105,7 +105,29 @@ opencode と agy は報告しないので、Rex では並列作業の対象に�
 
 ## ほかのマシンの Rex に接続するとき
 
-相手の Linux に Rex のサーバーを入れる。
-`rex hosts add <host> ssh://<host>` と `rex server install --label <host> ssh://<host>` を実行し、`rex hosts check` で応答を確かめる。
+`rex -S` は接続先のサーバーを選ぶだけのオプションなので、後ろにコマンドが要る。
+`rex -S ssh://<user>@<host>` だけを実行すると、Rex はヘルプを表示して終わる。
+SSH で接続するときのアドレスは `ssh://[USER@]HOST[:PORT]` の形で書く。
+よく使うマシンは `rex hosts add <label> ssh://<user>@<host>` で登録し、`rex -S <label> ls` のようにラベルで指定する。
+登録したホストが応答するかは `rex hosts check` で確かめる。
+
+相手のマシンで、SSH 接続の PATH か `~/.local/bin` に rex があれば、`rex server install` を実行しなくても接続できる。
+Rex は `ssh://` で接続したとき、相手のマシンでログインユーザーのサーバーが動いていなければ起動する。
+2026-12-09 に mei-ubuntu で確かめた。
+mei-ubuntu では rex 1.0.1 が nix のプロファイルに入っていて、`rex hosts add mei-ubuntu ssh://mei@100.84.33.5` で登録したあとの `rex hosts check` は `reachable` を返した。
+ssh_config の `TailUbuntu` には `LocalForward 9096` があるので、接続のたびにポート転送を張らないよう、エンドポイントには IP を書いた。
+
+rex が入っていない Linux には、手元から `rex hosts add <host> ssh://<host>` と `rex server install --label <host> ssh://<host>` を実行して入れる。
 sudo は要らない。
 今のところ対応しているのは Linux だけである。
+
+Linux では、ログアウトするとログインユーザーのサーバーのソケットが消え、そのサーバーで動いているセッションがすべて終わる（Rex のドキュメントの Remote Access による）。
+ログアウトしてもセッションを残すには、相手のマシンで `loginctl enable-linger` を実行し、linger（ログアウトしたあとも、そのユーザーの systemd と `/run/user/<uid>` を残す設定）を有効にする。
+Rex のドキュメントの Linux のクイックスタートによると、相手のマシンで `rex server install` を実行すれば、サーバーが起動時に立ち上がり、ログアウトしても動き続ける。
+この方法で linger がどう扱われるかは確かめていない。
+mei-ubuntu では、2026-12-09 の時点で linger が有効になっていて、`rex server install` が書いた systemd のユーザーユニット `rex.service` と `rex.socket` がある。
+
+`rex server install` が書く `rex.service` は、install を実行した rex を絶対パスで起動する。
+mei-ubuntu では、そのパスが `/nix/store/…-rex-1.0.1/bin/rex` になっている。
+nix で rex を更新するとこのパスが変わるので、更新したら相手のマシンで `rex server install` を実行し直す。
+ユニットのコメントにも、rex を移したときは install をもう一度実行するよう書いてある。
