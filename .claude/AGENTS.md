@@ -137,7 +137,7 @@ Confirmation, signatures, and the test gate are in Hard Rules.
 Work that gets a branch or worktree starts from an approved GitHub issue; small in-place
 edits and investigation do not need one.
 
-- Issue creation always needs the user's approval first (the bonsai-herdr decomposition table
+- Issue creation always needs the user's approval first (the niwashi decomposition table
   doubles as that approval when it lists the issues).
 - Branch, worktree, herdr workspace, and herdr agent all share one name: `i<issue#>-<slug>`.
 - PR bodies carry `Closes #N` per task issue, so merging closes them. Default merge is squash.
@@ -149,7 +149,7 @@ edits and investigation do not need one.
 - Never pass `--delete-branch` to `gh pr merge` — it deletes the local branch too, and post-merge
   cleanup is scoped to workspace + worktree by design.
 - Procedure detail (issue template, progress comments, integ vs per-task PRs, parent tracking
-  issue, cleanup commands): the `issue-driven` skill. `bonsai-herdr` defers to it.
+  issue, cleanup commands): the `issue-driven` skill. `niwashi` defers to it.
 
 ## Multi-Tool AI Collaboration
 

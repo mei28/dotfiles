@@ -1,12 +1,12 @@
 ---
 name: issue-driven
-description: "Start branch/worktree work from an approved GitHub issue, keep progress visible in the issue thread, land via a PR whose Closes #N auto-closes the issue (squash by default), and clean up the workspace/worktree after the merge on confirmation. Use when a task gets its own branch — solo or in a bonsai-herdr batch — or when the user says issue駆動, issue を建てて, 起票して."
+description: "Start branch/worktree work from an approved GitHub issue, keep progress visible in the issue thread, land via a PR whose Closes #N auto-closes the issue (squash by default), and clean up the workspace/worktree after the merge on confirmation. Use when a task gets its own branch — solo or in a niwashi batch — or when the user says issue駆動, issue を建てて, 起票して."
 ---
 
 # issue-driven
 
 The what and why (approval gates, naming, merge defaults, cleanup scope) are pinned in
-`AGENTS.md` → Issue-driven Development. This skill is the how. `bonsai-herdr` defers to this
+`AGENTS.md` → Issue-driven Development. This skill is the how. `niwashi` defers to this
 skill for everything issue/PR-shaped.
 
 ## Requires
@@ -20,7 +20,7 @@ user's visibility into what is running.
 Issue creation always needs the user's approval first.
 
 - Solo task: present a 1-2 line draft (title + body) and wait for a yes, then create.
-- bonsai-herdr batch: the decomposition table gains an `issue` column; approving the table
+- niwashi batch: the decomposition table gains an `issue` column; approving the table
   approves creating all of them, plus one parent tracking issue (§4).
 
 Create with `gh issue create` and parse the number from the returned URL:
@@ -62,12 +62,12 @@ a timeline without anyone watching the panes:
 gh issue comment "$NUM" -R ":owner/:repo" --body "settled: <one-line outcome>"
 ```
 
-In a bonsai-herdr worktree the remote path is unchanged, so plain `gh issue comment` resolves
+In a niwashi worktree the remote path is unchanged, so plain `gh issue comment` resolves
 `:owner/:repo` from the worktree's origin.
 
 ## 4. Batches: one parent tracking issue
 
-For a bonsai-herdr batch, create one parent issue whose body is a task list of the children:
+For a niwashi batch, create one parent issue whose body is a task list of the children:
 
 ```
 - [ ] #123
@@ -79,7 +79,7 @@ Close the parent manually once the batch has landed and cleanup is confirmed.
 
 ## 5. Land via PR (two shapes; the user picks per batch, default: integ PR)
 
-- integ PR (bonsai-herdr default): task branches meet in `integ-<slug>` as before; one PR
+- integ PR (niwashi default): task branches meet in `integ-<slug>` as before; one PR
   from `integ-<slug>` lists every task issue: `Closes #123 Closes #124`.
 - Per-task PRs (small batch, or the user asks to go one by one): one PR per task branch,
   `Closes #123` each.
@@ -112,6 +112,6 @@ tool). Local branches stay: a squash merge breaks ancestry, so deleting them tak
 
 ## 7. Ledger and recovery
 
-bonsai-herdr's `.tmp/bonsai-herdr.md` gains `issue` and `pr` columns. After an interruption,
+niwashi's `.tmp/bonsai-herdr.md` gains `issue` and `pr` columns. After an interruption,
 rebuild from the ledger plus `herdr agent list`, and reconcile the issue/pr columns with
 `gh issue view` / `gh pr view` — never from ids or issue numbers remembered in-session.

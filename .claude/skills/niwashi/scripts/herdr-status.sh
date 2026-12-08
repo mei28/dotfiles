@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Report herdr agent status for the agents a bonsai-herdr run owns.
+# Report herdr agent status for the agents a niwashi run owns.
 #
 # Usage:
-#   agent-status.sh [--registered|--wait] [--timeout SECONDS] <agent-name>...
+#   herdr-status.sh [--registered|--wait] [--timeout SECONDS] <agent-name>...
 #
 # Output: one `name<TAB>status<TAB>pane_id` line per requested name, in the order given.
 #         A name herdr does not know is reported as `missing`.
@@ -52,7 +52,7 @@ if [ -z "$timeout" ]; then
 fi
 
 if [ "$#" -eq 0 ]; then
-  echo "usage: agent-status.sh [--registered|--wait] [--timeout SECONDS] <agent-name>..." >&2
+  echo "usage: herdr-status.sh [--registered|--wait] [--timeout SECONDS] <agent-name>..." >&2
   exit 1
 fi
 

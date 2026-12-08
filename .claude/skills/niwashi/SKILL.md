@@ -1,9 +1,9 @@
 ---
-name: bonsai-herdr
+name: niwashi
 description: Run independent tasks in parallel — one bonsai git worktree per task, each opened as its own herdr workspace with its own agent, plus an integration worktree whose agent merges accepted branches and verifies them before anything lands on the base branch, all supervised from this session. Use when a request splits into tasks that touch disjoint files and should progress at the same time. Requires HERDR_ENV=1.
 ---
 
-# bonsai-herdr
+# niwashi
 
 Split a request into independent tasks, give each task a worktree, a workspace, and an agent,
 then supervise all of them from here. Accepted branches meet in an integration worktree first;
@@ -32,7 +32,7 @@ moment you need them.
 ## When not to use
 - Tasks touch the same files. Serialize them instead and say so.
 - `HERDR_ENV` is not `1`. Stop; this skill has no non-herdr path.
-- You are already running as a bonsai-herdr child. Nesting is not allowed.
+- You are already running as a niwashi child. Nesting is not allowed.
 
 ## 1. Preflight
 
@@ -168,7 +168,7 @@ watcher before briefing — this also catches the `agent_not_ready` path, where 
 registered and the agent sits blocked:
 
 ```bash
-STATUS=~/.claude/skills/bonsai-herdr/scripts/agent-status.sh
+STATUS=~/.claude/skills/niwashi/scripts/herdr-status.sh
 "$STATUS" --registered "$BRANCH"
 PANE=$("$STATUS" "$BRANCH" | cut -f3)
 herdr pane run "$PANE" "<task text>"

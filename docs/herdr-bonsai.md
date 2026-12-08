@@ -2,7 +2,7 @@
 
 作業を並行させるための下地を、bonsai と herdr で二層に分けて用意する。
 bonsai が git worktree を作り、herdr がその worktree を workspace として開いてエージェントを住まわせる。
-両者をつなぐ手順は `bonsai-herdr` skill に畳み込んであり、Claude Code のセッションから呼び出せる。
+両者をつなぐ手順は `niwashi` skill に畳み込んであり、Claude Code のセッションから呼び出せる。
 
 本ガイドは herdr 0.9.3 と bonsai 0.1.5 で実機確認した内容に基づく。
 掲載したコマンドはすべて `--help` で存在を確認している。
@@ -13,7 +13,7 @@ bonsai が git worktree を作り、herdr がその worktree を workspace と�
 |---|---|---|
 | worktree の作成 / 命名 / 削除 | bonsai | `.bonsai/<branch>` 配下のチェックアウト |
 | workspace / tab / pane / agent のライフサイクル | herdr | 端末の分割とエージェントの起動 |
-| 分解 / 指示 / 監視 / 収穫 / 取り込み | Claude Code のセッション | `bonsai-herdr` skill |
+| 分解 / 指示 / 監視 / 収穫 / 取り込み | Claude Code のセッション | `niwashi` skill |
 | 採用ブランチの merge / 接着修正 / 衝突解決 | 統合エージェント | `.bonsai/integ-<slug>` の claude |
 
 ```
@@ -209,9 +209,9 @@ pane のプロセスは shell のままなので、Ctrl-Z で中断してもエ�
 待ちは呼び出し後の遷移を見る設計なので、その瞬間を逃した待ちは当てにしない。
 状態を知りたいときは `herdr agent list` を読み直してポーリングする。
 
-## bonsai-herdr skill
+## niwashi skill
 
-`~/.claude/skills/bonsai-herdr/SKILL.md` が両者をつなぐ手順を持つ。
+`~/.claude/skills/niwashi/SKILL.md` が両者をつなぐ手順を持つ。
 ファイル範囲が重ならないタスクに分けられる依頼を、タスクごとの worktree と workspace とエージェントに割り当て、ひとつのセッションから監督する。
 採用したブランチは統合 worktree で合流させて検証し、取り込み先のブランチは利用者が取り込み方を指示したときだけ動く。
 
@@ -245,7 +245,7 @@ pane のプロセスは shell のままなので、Ctrl-Z で中断してもエ�
 4. `herdr worktree open` で workspace を開く。
    できた root pane を `herdr agent start <branch> --kind claude --pane <pane_id>` で起動する。命名と検出待ちを兼ねる。
    `already_open: true` のときは既存の workspace を再利用しつつ、`herdr tab create` でこのタスク専用の tab を足す。
-5. `agent-status.sh --registered` で名前の解決を確認してから、`herdr pane run` でタスクを一行で送る。統合エージェントには役割だけを送る。
+5. `herdr-status.sh --registered` で名前の解決を確認してから、`herdr pane run` でタスクを一行で送る。統合エージェントには役割だけを送る。
 6. タスクのエージェント名でポーリングして監視する。統合エージェントはここには含めない。
 7. worktree ごとに diff とテストを確認する。
 8. 受け入れるか、同じエージェントに追指示して 6 に戻るか、諦めるかを、タスクごとに決める。
@@ -270,7 +270,7 @@ workspace は最初から pane ひとつで済み、閉じるべき pane も残�
 代わりに `agent rename` は検出済みのエージェントにしか効かなくなった。
 起動前の pane に先に名札を付ける運用は成り立たない。
 
-`agent-status.sh` の `starting`（名前はあるが未検出）は 0.9.3 ではほぼ現れない。
+`herdr-status.sh` の `starting`（名前はあるが未検出）は 0.9.3 ではほぼ現れない。
 名前を付けられる時点で検出も済んでいるためだ。
 `--registered` は「名前が `agent list` から引ける」ことを確認する合図としてそのまま使える。
 
@@ -306,7 +306,7 @@ worktree は独立したチェックアウトなので、`.tmp/` は子と共有
 ### 追指示
 
 harvest で差分を見て足りなければ、同じエージェントに投げ直す。
-エージェント名はそのまま使えるので、`agent-status.sh` で pane を引き直して `herdr pane run` で送る。
+エージェント名はそのまま使えるので、`herdr-status.sh` で pane を引き直して `herdr pane run` で送る。
 指示が一行でなければならない制約は初回と同じだ。
 
 状態が `missing` だったり pane が bash のプロンプトに戻っていたりする場合は claude が終了している。
@@ -325,7 +325,7 @@ herdr の ID は古くなるが、ブランチ名とパスとエージェント�
 
 - タスクが同じファイルを触る場合。直列に進めると伝える。
 - `HERDR_ENV` が `1` でない場合。herdr の外では動かない。
-- 自分が既に bonsai-herdr の子として動いている場合。入れ子は許さない。
+- 自分が既に niwashi の子として動いている場合。入れ子は許さない。
 
 ## ファイル構成
 
@@ -336,8 +336,8 @@ herdr の ID は古くなるが、ブランチ名とパスとエージェント�
 | `.config/herdr/config.toml` | herdr の設定。テーマ、既定 shell、更新チャンネル、キーバインド |
 | `.config/herdr/bin/` | herdr が呼ぶ補助スクリプト。`herdr-ssh-badge`（SSH バッジ）と `close-tab-confirm.sh`（tab close の確認 popup） |
 | `~/.config/herdr/sessions/<name>/` | セッションのソケットとログ。実行時状態なので symlink しない |
-| `~/.claude/skills/bonsai-herdr/SKILL.md` | 並列実行の手順 |
-| `~/.claude/skills/bonsai-herdr/scripts/agent-status.sh` | エージェント状態のポーリング。終了コードで待ちを制御する |
+| `~/.claude/skills/niwashi/SKILL.md` | 並列実行の手順 |
+| `~/.claude/skills/niwashi/scripts/herdr-status.sh` | エージェント状態のポーリング。終了コードで待ちを制御する |
 | `~/.claude/skills/herdr/SKILL.md` | herdr の概念と CLI の一次情報 |
 | `~/.claude/hooks/herdr-agent-state.sh` | claude の状態を herdr に報告するフック |
 | `.tmp/bonsai-herdr.md` | 並列実行の台帳 |
