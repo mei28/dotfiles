@@ -135,6 +135,7 @@ BOLD_WHITE='\[\e[1;37m\]'
 
 # Background colors
 BG_YELLOW='\[\e[43m\]'
+BG_MAGENTA='\[\e[45m\]'
 
 function set_prompt {
     local ps1_prefix=""
@@ -147,7 +148,12 @@ function set_prompt {
         ps1_suffix="${BLUE}${path} ${WHITE}\$${RESET} "
     fi
 
-    if [[ ! -z $SSH_CONNECTION ]]; then
+    # A Rex pane on a Linux host is opened from the Mac app, and its shell is
+    # started by the Rex server, so SSH_CONNECTION is empty there. REX also wins
+    # when SSH_CONNECTION is set. $OSTYPE avoids a fork per prompt.
+    if [[ $OSTYPE == linux* && -n $REX_BLOCK ]]; then
+        ps1_prefix="${BOLD_BLACK}${BG_MAGENTA} REX ${RESET} "
+    elif [[ ! -z $SSH_CONNECTION ]]; then
         ps1_prefix="${BOLD_BLACK}${BG_YELLOW} SSH ${RESET} "
     fi
 

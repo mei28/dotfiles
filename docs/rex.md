@@ -123,6 +123,11 @@ Rex は ssh を `BatchMode=yes` で動かすので、パスフレーズやパス
 パスフレーズ付きの鍵は ssh-agent に入れておく。
 入っていないと、Rex は `ssh authentication failed` で止まる（2026-12-09 に github 用の鍵で確かめた）。
 
+Linux のホストで Rex が開いたペインでは、プロンプトの先頭にマゼンタの ` REX ` を出す（.bashrc の `set_prompt`）。
+このペインのシェルは Rex のサーバーが起動するので `SSH_CONNECTION` が渡らず、ssh で入ったときの黄色の ` SSH ` が出ないからである。
+条件は `$OSTYPE` が linux で始まり、`REX_BLOCK` があることである。
+`SSH_CONNECTION` もあるときは ` REX ` を出す。
+
 相手のマシンで、SSH 接続の PATH か `~/.local/bin` に rex があれば、`rex server install` を実行しなくても接続できる。
 Rex は `ssh://` で接続したとき、相手のマシンでログインユーザーのサーバーが動いていなければ起動する。
 2026-12-09 に mei-ubuntu で確かめた。
