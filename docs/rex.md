@@ -196,3 +196,26 @@ PATH="$(readlink -f ~/.local/state/nix/profiles/home-manager/home-path)/bin:$PAT
 
 switch はパッケージを入れるより前に home-manager の世代を切り替える。
 そのため、失敗したあとも `~/.local/state/nix/profiles/home-manager` は新しい世代を指しており、その home-path に `just` と `home-manager` がある。
+
+## rxsh でホストのセッションを開く
+
+`rxsh` はホストのセッションを開き、Rex のアプリの表示をそのセッションに切り替える bash の関数である。
+定義は `modules/configs/rex.bash` にあり、.bashrc が読み込む。
+`rxsh TailUbuntu` は TailUbuntu で `TailUbuntu` というラベルのセッションを開く。
+そのセッションがなければ作り、あれば作らずにそのまま開く。
+`-s <name>`（`--session <name>`）を付けると、ラベルが `<host>/<name>` のセッションを開く。
+ホストを省くと、fzf で `rex hosts` のホストを選ぶ。
+ホストの名前は Tab で補完できる。
+
+rxsh は Mac の Rex のペインで実行し、`rex hosts` のホストが 1 つのときだけ動く。
+アプリの表示をホストに移す操作（`client.host.switch`）は行き先を指定できないので、ホストが 2 つ以上あると、表示がどのホストに移るかを rxsh が決められないからである。
+ホストが 2 つ以上あるときは、サイドバーからセッションを開く。
+アプリがそのホストに接続していないときも rxsh は止まるので、先にアプリのサイドバーでそのホストを開く。
+CLI からアプリを操作するので、Rex の Settings > General で Remote Control を有効にしておく。
+
+rxsh は手元のアプリのクライアントに `client.host.switch` を送ってアプリの表示をホストに移し、そのあとでホスト側のアプリのクライアントに `session.select` を送る。
+`session.select` はアプリの表示が向いているサーバーのセッションしか選べないので、この順に送る。
+`session.select` が失敗しても、rxsh は失敗を検出できない。
+失敗はアプリのダイアログにだけ表示され、rex コマンドは 0 を返すからである。
+いずれも 2026-12-09 に Rex.app 1.0.1-preview.2 で確かめた。
+同じ日に測ると、セッションを作るときは 3.8 秒、既存のセッションを開くときは 2.5 秒かかった。

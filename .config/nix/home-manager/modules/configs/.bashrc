@@ -402,6 +402,9 @@ alias restartnow="sudo shutdown -r +1"
 # ssh / lpt (port-forward shorthand)
 source "$HOME/dotfiles/.config/nix/home-manager/modules/configs/ssh.bash"
 
+# rxsh (open a session on a Rex host and switch the Rex app to it)
+source "$HOME/dotfiles/.config/nix/home-manager/modules/configs/rex.bash"
+
 # z command
 if type zoxide &> /dev/null; then
     eval "$(zoxide init bash)"
