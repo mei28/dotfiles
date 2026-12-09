@@ -108,18 +108,35 @@ opencode と agy は報告しないので、Rex では並列作業の対象に�
 `rex -S` は接続先のサーバーを選ぶだけのオプションなので、後ろにコマンドが要る。
 `rex -S ssh://<user>@<host>` だけを実行すると、Rex はヘルプを表示して終わる。
 SSH で接続するときのアドレスは `ssh://[USER@]HOST[:PORT]` の形で書く。
-よく使うマシンは `rex hosts add <label> ssh://<user>@<host>` で登録し、`rex -S <label> ls` のようにラベルで指定する。
+よく使うマシンはホストとして登録し、`rex -S <label> ls` のようにラベルで指定する。
 登録したホストが応答するかは `rex hosts check` で確かめる。
+
+ホストは Rex のアプリの Add Remote Host… で登録する。
+アドレスの欄には `ssh://<user>@<host>` を入れる。
+`ssh://` を付けずに名前だけを入れると、アプリはその名前を Rex に直接つなぐ宛先（`https://<name>:7297`）として扱い、ssh を使わない。
+アプリで登録したホストは `rex hosts` の一覧にも入るので、CLI からも同じラベルで指定できる。
+`rex hosts add` で登録したホストは CLI からは使えるが、アプリはそのホストに接続しなかった。
+`rex hosts` に同じラベルのホストがあると、アプリは自分の登録を一覧に書き込めず、ログに 409 の conflict を残す。
+いずれも 2026-12-09 に Rex.app 1.0.1-preview.2 で確かめた。
+
+Rex は ssh を `BatchMode=yes` で動かすので、パスフレーズやパスワードを聞けない。
+パスフレーズ付きの鍵は ssh-agent に入れておく。
+入っていないと、Rex は `ssh authentication failed` で止まる（2026-12-09 に github 用の鍵で確かめた）。
 
 相手のマシンで、SSH 接続の PATH か `~/.local/bin` に rex があれば、`rex server install` を実行しなくても接続できる。
 Rex は `ssh://` で接続したとき、相手のマシンでログインユーザーのサーバーが動いていなければ起動する。
 2026-12-09 に mei-ubuntu で確かめた。
 このときの mei-ubuntu の rex 1.0.1 は `nix profile` で入れたもので、`rex hosts add mei-ubuntu ssh://mei@100.84.33.5` で登録したあとの `rex hosts check` は `reachable` を返した。
-ssh_config の `TailUbuntu` には `LocalForward 9096` があるので、接続のたびにポート転送を張らないよう、エンドポイントには IP を書いた。
+このホストは同じ日に外し、アプリから `TailUbuntu` というラベルで登録し直した（アドレスは同じ）。
+ssh_config の Host `TailUbuntu`（Rex のラベルと同じ名前）には `LocalForward 9096` があるので、接続のたびにポート転送を張らないよう、エンドポイントには IP を書いた。
+Rex がソケットの転送に使う ssh には `ClearAllForwardings` が付かないので、別名をエンドポイントにすると ssh_config の LocalForward も張ろうとする。
+9096 がほかの ssh で使われていたときは転送が失敗し、Rex は dial-stdio での接続に切り替えた（`rex -vvv` の出力で確かめた）。
 
 rex が入っていない Linux には、手元から `rex hosts add <host> ssh://<host>` と `rex server install --label <host> ssh://<host>` を実行して入れる。
 sudo は要らない。
 今のところ対応しているのは Linux だけである。
+この手順はホストを `rex hosts add` で登録するので、アプリはこのホストに接続しない。
+アプリでも使うときは、install のあとで `rex hosts remove <host>` を実行してホストを外し、アプリで登録し直す。
 
 Linux では、ログアウトするとログインユーザーのサーバーのソケットが消え、そのサーバーで動いているセッションがすべて終わる（Rex のドキュメントの Remote Access による）。
 ログアウトしてもセッションを残すには、相手のマシンで `loginctl enable-linger` を実行し、linger（ログアウトしたあとも、そのユーザーの systemd と `/run/user/<uid>` を残す設定）を有効にする。
@@ -157,7 +174,7 @@ mei-ubuntu では、2026-12-09 に linger を有効にした。
 2. `rex server uninstall` で、install が書いた `rex.service` と `rex.socket` を外す。サーバーが止まり、開いていたセッションは終わる。linger は有効のまま残る。
 3. `nix profile list` で rex の Store paths を確かめ、`nix profile remove /nix/store/…-rex-1.0.1` のように store path を指定して外す。home-manager が入れる rex と `bin/rex` が重ならないようにするためである。
 4. `just update mei-ubuntu` を実行する。
-5. mei-ubuntu で `systemctl --user is-active rex` が `active` を返し、Mac から `rex hosts check mei-ubuntu` が `reachable` を返すことを確かめる。
+5. mei-ubuntu で `systemctl --user is-active rex` が `active` を返し、Mac から `rex hosts check TailUbuntu` が `reachable` を返すことを確かめる。
 
 rex が `nix profile` に残ったまま手順 4 を実行すると、switch が失敗する。
 このとき home-manager が入れたコマンドは、`just` と `home-manager` も含めてすべて PATH から消える。
