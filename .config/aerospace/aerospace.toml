@@ -316,3 +316,11 @@ run = "layout floating"
 [[on-window-detected]]
 if.app-id = "com.apple.finder"
 run = "layout floating"
+
+[[on-window-detected]]
+if.app-id = "com.microsoft.Powerpoint"
+run = "layout floating"
+
+[[on-window-detected]]
+if.app-id = "com.apple.iWork.Keynote"
+run = "layout floating"
