@@ -39,9 +39,23 @@ if git rev-parse &>/dev/null; then
     fi
 fi
 
-# コンテキストウィンドウ使用率（コンパクション目安）
-used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // 0')
-CTX_DISPLAY=$(colorize_pct "$used_pct")
+# Shorten a token count for display: 1000000 -> 1M, 200000 -> 200k
+format_tokens() {
+    local n=$1
+    if (( n % 1000000 == 0 )); then
+        echo "$((n / 1000000))M"
+    else
+        echo "$((n / 1000))k"
+    fi
+}
+
+# コンテキストウィンドウ使用率（分母の窓サイズも表示）
+# Not used_percentage: it counts against the auto-compact window, which the
+# payload does not carry, so its denominator could not be shown next to it.
+ctx_tokens=$(echo "$input" | jq -r '.context_window.total_input_tokens')
+ctx_size=$(echo "$input" | jq -r '.context_window.context_window_size')
+ctx_pct=$(( (ctx_tokens * 100 + ctx_size / 2) / ctx_size ))
+CTX_DISPLAY="$(colorize_pct "$ctx_pct")/$(format_tokens "$ctx_size")"
 
 # セッションコスト（JSON から直接取得）
 session_cost=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
