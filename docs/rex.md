@@ -7,14 +7,16 @@ Rex の設定の置き場所、変更の反映のしかた、エージェント�
 
 `~/.config` は dotfiles の `.config` へのリンクなので、Rex は dotfiles の中の設定を直接読む。
 
-- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua`、`close.lua`、`settings.lua` を読み込むだけにしている。
+- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua`、`close.lua`、`settings.lua`、`diffdeck.lua` を読み込むだけにしている。
 - `.config/rex/keys.lua`：キーバインド。移せなかった WezTerm のキーは、理由をコメントに残してある。
 - `.config/rex/close.lua`：閉じるキーと、閉じる前に確認するアクション。
 - `.config/rex/settings.lua`：Mac アプリの Settings の値と、それを反映する Apply Settings アクション。
+- `.config/rex/diffdeck.lua`：DiffDeck を浮かせて開く Toggle DiffDeck アクションと、そのキーの ctrl+q g（「DiffDeck で今の変更を確かめる」の節）。
 - `.config/rex/themes/kanagawa-gogh`：WezTerm に内蔵の配色 Kanagawa (Gogh) を Ghostty のテーマ形式で書き出したもの。
 
 キーと Settings の値は WezTerm の設定に合わせている。
 例外は cmd+n（新しいセッション）、ctrl+q n / p（次・前のタブ）、ctrl+q b（サイドバーの表示・非表示）、閉じるキーで、理由は keys.lua と close.lua のコメントに書いてある。
+WezTerm になかったキーとして、ctrl+q g（DiffDeck）を足した。
 Ghostty の設定は古いので、基準にしていない。
 
 prefix は Rex が ctrl+q、Rex の中で動かす tmux と Herdr が ctrl+b である。
@@ -219,3 +221,34 @@ rxsh は手元のアプリのクライアントに `client.host.switch` を送�
 失敗はアプリのダイアログにだけ表示され、rex コマンドは 0 を返すからである。
 いずれも 2026-12-09 に Rex.app 1.0.1-preview.2 で確かめた。
 同じ日に測ると、セッションを作るときは 3.8 秒、既存のセッションを開くときは 2.5 秒かかった。
+
+## DiffDeck で今の変更を確かめる
+
+ctrl+q g を押すと、選んでいるペインがあるリポジトリについて、まだコミットしていない変更を DiffDeck で表示する。
+DiffDeck は、ウィンドウの上に重ねて浮かせたペインで開く。
+もう一度 ctrl+q g を押すか、DiffDeck で q を押すと閉じる。
+コマンドパレットの Toggle DiffDeck も同じ動きをする。
+
+DiffDeck（<https://github.com/sab1tm/diffdeck>）は渡したディレクトリの下にある git リポジトリを探す。
+見つけたリポジトリごとに、まだコミットしていない変更を表示する。
+表示するのは HEAD と作業ツリーの差と新しいファイルで、ステージ済みかどうかは区別しない。
+ファイルが変わるたびに表示を更新し、ファイルには書き込まない。
+上の階層はたどらないので、リポジトリのサブディレクトリを渡すと何も表示しない。
+
+そのため、`diffdeck.lua` のアクションは、ペインで動いているプログラムの作業ディレクトリから git リポジトリの最上位を求めて、DiffDeck に渡す。
+サブディレクトリにいても、リポジトリ全体の変更が出る。
+Claude Code のペインでは Claude Code が作業しているリポジトリが、niwashi の worktree のペインではその worktree が対象になる。
+git で管理していないディレクトリのペインでは DiffDeck を開かず、エラーを出す。
+ホームのような大きなディレクトリを渡すと、DiffDeck がその下をすべて走査して監視するからである。
+
+DiffDeck の本体は `modules/rex-tools.nix` が入れる。
+このモジュールには Rex のペインで動かすプログラムをまとめてあり、Rex を使うホストだけが読み込む（今は babalab-mac だけ）。
+Rex 本体と同じ場所に置かないのは、babalab-mac の Rex が手で入れたアプリで、nix の設定に Rex 本体の置き場所がないからである。
+版を上げる手順は、`pkgs/diffdeck.nix` の先頭のコメントにある。
+
+dotfiles で開くと、下の行に「Limited file watching · retry every 15s」と出る。
+監視できなかったディレクトリがあり、そこだけは 15 秒ごとに読み直すという表示である。
+リンク先のないシンボリックリンク（`.claude/debug/latest` など）を含むディレクトリで、監視の登録に失敗していると考えられる。
+DiffDeck の監視（macOS の kqueue）はディレクトリの中のファイルを一つずつ開くので、開けないリンクがあるとそのディレクトリの登録が失敗するからである。
+この原因は確かめていない。
+それ以外の動きは、2026-12-14 に DiffDeck 0.1.3 と Rex.app 1.0.1-preview.2 で確かめた。

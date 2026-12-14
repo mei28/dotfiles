@@ -35,6 +35,10 @@ CLI の使い方は herdr が配っているスキル（`.claude/skills/herdr/SK
 0.9.5 からは、Codex のターンのフックを herdr が入れなくなった。
 版を上げたら `herdr integration install codex` を実行し直す。
 
+`herdr integration install codex` は Clawd on Desk を入れている Mac で実行する。
+dotfiles の `.codex/hooks.json` へのリンクになっているのは、Clawd を入れているホスト（`modules/clawd.nix` を読み込むホスト）の `~/.codex/hooks.json` だけだからである。
+ほかのホストでは、home-manager がこのファイルから Clawd の行を除いた複製を作るので、herdr の書き込みは dotfiles に届かない。
+
 ## ID と環境変数
 
 ID は動いている herdr のセッションの中だけで通じる識別子である。

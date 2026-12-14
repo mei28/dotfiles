@@ -20,6 +20,8 @@ in
     ../modules/claude.nix
     ../modules/codex.nix
     ../modules/opencode.nix
+    # Programs used from Rex panes (the Rex app itself is installed by hand)
+    ../modules/rex-tools.nix
   ];
 
   home.username = username;
