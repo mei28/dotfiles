@@ -3,9 +3,11 @@
 --
 -- The "Toggle DiffDeck" action opens DiffDeck for the repository that holds the focused
 -- pane's directory, at its top level, so a pane in any subfolder shows the whole repository.
--- DiffDeck only looks below the folder it is given. Running the action again in the same
--- window, or quitting DiffDeck with q, closes it. A pane outside any Git repository gets an
--- error instead: DiffDeck would walk everything below, which in the home directory is a lot.
+-- DiffDeck only looks below the folder it is given. A pane outside any Git repository, such
+-- as Claude Code working across the repositories of one folder, opens DiffDeck at its own
+-- directory, and DiffDeck lists every repository below it. DiffDeck walks and watches every
+-- folder below, so a directory as large as the home directory is slow to show. Running the
+-- action again in the same window, or quitting DiffDeck with q, closes it.
 
 local LABEL = "diffdeck"
 local SHELL = "com.superlogical.terminal.shell"
@@ -25,16 +27,21 @@ local function directory(block)
 	return process.foreground.cwd
 end
 
--- The top level of the Git repository that holds dir.
-local function repository_root(dir)
+-- The folder to open DiffDeck at: the top level of the Git repository that holds dir, or
+-- dir itself when no repository holds it. Only git's "not a git repository" counts as the
+-- latter; any other git failure stops the action.
+local function folder_to_show(dir)
 	local result, err = rex.exec({ "git", "-C", dir, "rev-parse", "--show-toplevel" }, { timeout = 10 })
 	if result == nil then
 		error("DiffDeck: cannot run git: " .. err, 0)
 	end
-	if not result.ok then
-		error("DiffDeck: " .. dir .. " is not inside a Git repository", 0)
+	if result.ok then
+		return (result.stdout:gsub("%s+$", ""))
 	end
-	return (result.stdout:gsub("%s+$", ""))
+	if result.stderr:find("not a git repository", 1, true) then
+		return dir
+	end
+	error("DiffDeck: git rev-parse failed in " .. dir .. ": " .. result.stderr, 0)
 end
 
 -- The window that holds block_id, and the DiffDeck block in it if there is one.
@@ -60,7 +67,7 @@ end
 rex.action({
 	name = "diffdeck_toggle",
 	title = "Toggle DiffDeck",
-	description = "Float DiffDeck over the window for the focused pane's Git repository, or close it.",
+	description = "Float DiffDeck over the window for the focused pane's Git repository, or the repositories below its directory, or close it.",
 	keywords = "git diff changes review",
 	run = function(ctx)
 		local window, open = window_and_open_pane(ctx.block_id)
@@ -69,7 +76,7 @@ rex.action({
 			return { closed = open }
 		end
 
-		local root = repository_root(directory(rex.block(ctx.block_id)))
+		local root = folder_to_show(directory(rex.block(ctx.block_id)))
 		local layer, err = rex.session.new_layer({
 			window_id = window,
 			bounds = BOUNDS,

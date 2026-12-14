@@ -224,10 +224,14 @@ rxsh は手元のアプリのクライアントに `client.host.switch` を送�
 
 ## DiffDeck で今の変更を確かめる
 
-ctrl+q g を押すと、選んでいるペインがあるリポジトリについて、まだコミットしていない変更を DiffDeck で表示する。
+ctrl+q g を押すと、選んでいるペインのディレクトリについて、まだコミットしていない変更を DiffDeck で表示する。
 DiffDeck は、ウィンドウの上に重ねて浮かせたペインで開く。
 もう一度 ctrl+q g を押すか、DiffDeck で q を押すと閉じる。
 コマンドパレットの Toggle DiffDeck も同じ動きをする。
+DiffDeck の Esc は、差分を開いているときは一覧に戻り、一覧で押すと DiffDeck を閉じる。
+一覧と差分の行き来には gitui と同じキーも使え、一覧のファイルで → を押すと差分を開き、差分で ← を押すと一覧に戻る。
+g と G は、一覧では先頭と末尾の行へ、差分では先頭と末尾へ移る。
+差分を横にずらすキーは shift+← と shift+→ である。
 
 DiffDeck（<https://github.com/sab1tm/diffdeck>）は渡したディレクトリの下にある git リポジトリを探す。
 見つけたリポジトリごとに、まだコミットしていない変更を表示する。
@@ -238,13 +242,18 @@ DiffDeck（<https://github.com/sab1tm/diffdeck>）は渡したディレクトリ
 そのため、`diffdeck.lua` のアクションは、ペインで動いているプログラムの作業ディレクトリから git リポジトリの最上位を求めて、DiffDeck に渡す。
 サブディレクトリにいても、リポジトリ全体の変更が出る。
 Claude Code のペインでは Claude Code が作業しているリポジトリが、niwashi の worktree のペインではその worktree が対象になる。
-git で管理していないディレクトリのペインでは DiffDeck を開かず、エラーを出す。
-ホームのような大きなディレクトリを渡すと、DiffDeck がその下をすべて走査して監視するからである。
+git で管理していないディレクトリのペインでは、そのディレクトリをそのまま渡す。
+複数のリポジトリを置いた親ディレクトリで Claude Code を動かしているペインなら、その下のリポジトリがすべて並ぶ。
+そのまま渡すのは git が「not a git repository」と答えたときだけで、git がほかの理由で失敗したときはエラーを出す。
+ホームのような大きなディレクトリで押すと、DiffDeck はその下のディレクトリとファイルをすべて走査して監視する。
 
 DiffDeck の本体は `modules/rex-tools.nix` が入れる。
 このモジュールには Rex のペインで動かすプログラムをまとめてあり、Rex を使うホストだけが読み込む（今は babalab-mac だけ）。
 Rex 本体と同じ場所に置かないのは、babalab-mac の Rex が手で入れたアプリで、nix の設定に Rex 本体の置き場所がないからである。
+一覧の Esc で閉じる動きは `pkgs/diffdeck-esc-quits.patch` で、gitui と同じキーは `pkgs/diffdeck-gitui-keys.patch` で足した。
+元の DiffDeck の Esc は差分を閉じるだけで、差分の ← と → は横にずらすキーだった。
 版を上げる手順は、`pkgs/diffdeck.nix` の先頭のコメントにある。
+新しい版でどちらかのパッチが当たらないとビルドが止まるので、そのときはそのパッチを作り直す。
 
 dotfiles で開くと、下の行に「Limited file watching · retry every 15s」と出る。
 監視できなかったディレクトリがあり、そこだけは 15 秒ごとに読み直すという表示である。
@@ -252,3 +261,4 @@ dotfiles で開くと、下の行に「Limited file watching · retry every 15s�
 DiffDeck の監視（macOS の kqueue）はディレクトリの中のファイルを一つずつ開くので、開けないリンクがあるとそのディレクトリの登録が失敗するからである。
 この原因は確かめていない。
 それ以外の動きは、2026-12-14 に DiffDeck 0.1.3 と Rex.app 1.0.1-preview.2 で確かめた。
+パッチで足したキーの動きは、パッチを当てた DiffDeck のソースにキー入力を送るテストで確かめた（テストは dotfiles に残していない）。

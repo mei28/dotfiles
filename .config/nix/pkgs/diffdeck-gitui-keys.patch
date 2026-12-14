@@ -1,0 +1,76 @@
+gitui's keys for moving between the file tree and a diff: → on a file opens its diff, ← in a diff
+returns to the tree, and g / G go to the first and last row, or the top and bottom of the diff.
+Panning a diff moves from ←/→ to shift+←/→, so upstream's restore test pans with shift+→.
+Applies on top of diffdeck-esc-quits.patch. Verified against v0.1.3 with key-press tests kept
+outside the repo.
+
+diff --git a/internal/ui/model.go b/internal/ui/model.go
+index 4f1b229..ae8fe05 100644
+--- a/internal/ui/model.go
++++ b/internal/ui/model.go
+@@ -178,6 +178,14 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 				return m, tea.Quit
+ 			}
+ 			m.showDiff = false
++		case "g", "G":
++			// The first or last row of the tree, or the top or bottom of the diff: move
++			// clamps a step longer than either to the end.
++			far := len(m.rows) + len(m.patch.lines)
++			if key == "g" {
++				far = -far
++			}
++			m.move(far)
+ 		case "pgup":
+ 			m.move(-max(1, m.height-3))
+ 		case "pgdown":
+@@ -194,13 +202,21 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+ 			}
+ 		case "left", "right":
+ 			if m.showDiff {
+-				if key == "right" {
++				if key == "left" {
++					m.showDiff = false
++				}
++			} else if key == "right" && previous.file.Path != "" {
++				m.showDiff = true
++			} else if previous.repo != nil {
++				m.toggle(key == "left")
++			}
++		case "shift+left", "shift+right":
++			if m.showDiff {
++				if key == "shift+right" {
+ 					m.offset += 8
+ 				} else {
+ 					m.offset -= 8
+ 				}
+-			} else if previous.repo != nil {
+-				m.toggle(key == "left")
+ 			}
+ 		}
+ 	}
+diff --git a/internal/ui/state_test.go b/internal/ui/state_test.go
+index 666705c..11db3d0 100644
+--- a/internal/ui/state_test.go
++++ b/internal/ui/state_test.go
+@@ -30,7 +30,7 @@ func TestRestoreViewAfterRestart(t *testing.T) {
+ 	m.Update(tea.KeyMsg{Type: tea.KeyPgDown})
+ 	open(m)
+ 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+-	m.Update(tea.KeyMsg{Type: tea.KeyRight})
++	m.Update(tea.KeyMsg{Type: tea.KeyShiftRight})
+ 	if err := m.saveFile(file); err != nil {
+ 		t.Fatal(err)
+ 	}
+diff --git a/internal/ui/view.go b/internal/ui/view.go
+index 5ef2958..4a5083f 100644
+--- a/internal/ui/view.go
++++ b/internal/ui/view.go
+@@ -276,7 +276,7 @@ func (m *model) View() string {
+ 	}
+ 	if m.showDiff {
+ 		header = tail(clean(current.file.Path), m.width)
+-		footer = "Esc tree  ↑/↓ change  PgUp/PgDn scroll  ←/→ pan  q quit"
++		footer = "Esc/← tree  ↑/↓ change  PgUp/PgDn scroll  shift+←/→ pan  q quit"
+ 		if len(m.patch.changes) > 0 {
+ 			counter := fmt.Sprintf("  %d/%d", m.active+1, len(m.patch.changes))
+ 			if m.active < 0 {
