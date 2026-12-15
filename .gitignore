@@ -69,6 +69,7 @@ package-lock.json
 !.config/nvim/
 !.config/omniwm/
 !.config/opencode/
+!.config/raycast-scripts/
 !.config/rex/
 !.config/wezterm/
 !.config/yazi/

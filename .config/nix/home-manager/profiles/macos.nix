@@ -37,6 +37,10 @@ in
   #   config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/cmux";
   xdg.configFile."raycast".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/raycast";
+  # Raycast loads Script Commands from here once the folder is added in its settings;
+  # that step stays manual because Raycast keeps the list in its encrypted database.
+  xdg.configFile."raycast-scripts".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/raycast-scripts";
 
   # Started from launchd so that it waits for /nix/store: launched earlier, Hammerspoon
   # found no init.lua. Clawd on Desk starts the same way, from modules/clawd.nix.

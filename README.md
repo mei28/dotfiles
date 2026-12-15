@@ -129,6 +129,8 @@ just bootstrap-darwin babalab-mac  # nix-darwin
 just herdr-sounds                # herdr の通知音を macOS 標準サウンドから生成
 ```
 
+Raycast の Script Commands は、Raycast の設定 (Extensions → Script Commands → Add Directories) で `~/.config/raycast-scripts` を一度登録する。この登録は dotfiles では管理していないので、ここだけ手で行う。
+
 ### Linux デスクトップ (mei-ubuntu)
 
 ```bash
@@ -271,7 +273,8 @@ just lint-shell           # shellcheck
 - 自作ツール: cliperge, sgh, portsage, bonsai
 
 ### macOS (macos profile + darwin)
-- symlink: hammerspoon, aerospace, wezterm, karabiner, raycast
+- symlink: hammerspoon, aerospace, wezterm, karabiner, raycast, raycast-scripts
+- Raycast Script Commands: `.config/raycast-scripts/` (Paco のショートカットを Raycast の検索から呼ぶ)
 - Homebrew cask: aerospace, hammerspoon, wezterm@nightly, raycast, marta, azookey, thaw
 - フォント: nerd-fonts.hack, nerd-fonts.symbols-only
 
