@@ -1,10 +1,14 @@
-# Programs that run in Rex panes beside the shell or the agent. Import on every host that runs Rex.
-# Rex itself is not installed here: on macOS it is the Rex app, installed by hand, and on Linux
-# it comes from modules/rex.nix.
+# Rex's config and the programs that run in Rex panes beside the shell or the agent. Import on
+# every host that runs the Rex client, which is macOS only for now: mei-ubuntu runs just the
+# server (modules/rex.nix) because the client is not built for Linux yet.
+# Rex itself is not installed here: on macOS it is the Rex app, installed by hand.
 #   diffdeck  uncommitted Git changes of the repositories under a folder, refreshed as files change
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   home.packages = [
     (pkgs.callPackage ../../pkgs/diffdeck.nix { })
   ];
+
+  xdg.configFile."rex".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/rex";
 }

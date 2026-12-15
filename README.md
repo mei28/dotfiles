@@ -272,7 +272,7 @@ just lint-shell           # shellcheck
 - 自作ツール: cliperge, sgh, portsage, bonsai
 
 ### macOS (macos profile + darwin)
-- symlink: hammerspoon, aerospace, wezterm, karabiner, raycast, raycast-scripts
+- symlink: hammerspoon, aerospace, wezterm, karabiner, raycast, raycast-scripts, rex (rex-tools.nix を import するホストだけ)
 - Raycast Script Commands: `.config/raycast-scripts/` (Paco のショートカットを Raycast の検索から呼ぶ)
 - Homebrew cask: aerospace, hammerspoon, wezterm@nightly, raycast, marta, azookey, thaw
 - フォント: nerd-fonts.hack, nerd-fonts.symbols-only
