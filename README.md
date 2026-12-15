@@ -112,7 +112,6 @@ just update new-host   # 適用
 ```bash
 git clone https://github.com/mei28/dotfiles.git
 cd dotfiles
-./setup.sh
 ```
 
 Nix:
