@@ -21,7 +21,13 @@ local settings = {
 	-- WezTerm's macOS default: the left option key is Alt, the right one composes characters.
 	{ "client.setting.terminal.keyboard.option", { value = "left_sends_alt" } },
 	{ "client.setting.interface.pane_padding.horizontal", { value = 20 } },
-	{ "client.setting.interface.pane_padding.vertical", { value = 20 } },
+	-- Smaller than WezTerm's 20: while pane headers show, Rex puts this padding only
+	-- below the text, where the leftover of the last row already goes.
+	{ "client.setting.interface.pane_padding.vertical", { value = 4 } },
+	-- WezTerm paints the padding with the theme background. Rex's default lets a
+	-- full-screen program color it from the edge cells, which stretches Neovim's
+	-- tabline, statusline, and sign column into the padding.
+	{ "client.setting.interface.pane_padding.color", { value = "off" } },
 	-- WezTerm dims inactive panes (inactive_pane_hsb).
 	{ "client.setting.interface.active_panes.fade", { value = "both" } },
 }
