@@ -15,7 +15,7 @@ local core = require("poppo_core")
 -- Which cues to show. Edit and reload Hammerspoon (alt+ctrl+r) to switch.
 local CONFIG = {
 	overlay = true, -- full-screen curtain when a break starts and ends; click or Esc closes it
-	border = true, -- colored frame around every screen while on break
+	border = true, -- colored frame around every screen while a break counts down (not while paused)
 	notification = true, -- Notification Center entry when a break starts and ends
 }
 

@@ -15,6 +15,15 @@ local function field(tbl, key, kind, path)
 	return value
 end
 
+-- Poppo clears since_ms while the timer is paused (its menu bar then reads 中断).
+local function isRunning(t)
+	local since = t.since_ms
+	if since ~= nil and type(since) ~= "number" then
+		error("Poppo state.json: timer.since_ms must be a number or null, got " .. type(since), 0)
+	end
+	return since ~= nil
+end
+
 -- Breaks and focus rounds have a length; a Flow timer has none (limit_ms is null).
 local TIMED = { Break = true, Focus = true }
 
@@ -25,6 +34,7 @@ local function timerSnapshot(t)
 		started_ms = field(t, "started_ms", "number", "timer.started_ms"),
 		limit_ms = TIMED[mode] and field(t, "limit_ms", "number", "timer.limit_ms") or nil,
 		long_break = field(t, "long_break", "boolean", "timer.long_break"),
+		running = isRunning(t),
 	}
 end
 
@@ -50,9 +60,10 @@ local function breakTimer(snap)
 	return nil
 end
 
--- Whether the break border should be on screen.
+-- Whether the break border should be on screen: only while the break is counting down.
 function M.onBreak(snap)
-	return breakTimer(snap) ~= nil
+	local rest = breakTimer(snap)
+	return rest ~= nil and rest.running
 end
 
 -- Cues fire when Poppo's own chime does (src/chime.rs, Chimes::update): when a
