@@ -213,8 +213,36 @@ __osc7_cwd() {
 # so disabling them here is always safe. Turning off every tracking mode (9,
 # 1000-1003) stops the reports regardless of which encoding (1005/1006/1015/1016)
 # was negotiated; 1004 is focus reporting, which is independent of the rest.
+#
+# Other modes that make the terminal send text unasked are left on the same way.
+# In-band resize (2048) reports every window resize as `ESC [48;...t`, and color
+# scheme updates (2031) report a light/dark switch as `ESC [?997;1n`.
+#
+# Key encodings are left behind too. A remote TUI that turned on the kitty
+# keyboard protocol and lost its connection leaves ctrl+p arriving as
+# `ESC [112;5u`, which readline half-consumes and prints as `2;5u`. `CSI = 0 u`
+# clears the kitty flags, and `CSI > 4;0 m` turns off xterm's modifyOtherKeys,
+# which WezTerm supports and Rex ignores. The terminal keeps kitty flags per
+# screen (main and alternate) and this clears only the one showing, so a prompt
+# after a later screen switch clears the other.
 __reset_input_reporting() {
+    # mouse tracking and focus
     printf '\033[?9l\033[?1000l\033[?1001l\033[?1002l\033[?1003l\033[?1004l'
+    # in-band resize and color scheme updates
+    printf '\033[?2048l\033[?2031l'
+    # key encodings: kitty keyboard flags, xterm modifyOtherKeys
+    printf '\033[=0u\033[>4;0m'
+}
+
+# A TUI that dies mid-flight also leaves the display in its state: the cursor
+# hidden (25), or synchronized output (2026) on, so the terminal holds back
+# drawing until it gives up waiting. Both are safe to undo at the prompt.
+# The alternate screen (1049) is left alone: leaving it also restores the cursor
+# saved when it was entered (as DECRC does), so sending it at every prompt could
+# move the prompt to wherever a cursor was last saved. Run `tput rmcup` by hand
+# when a dropped session leaves the screen stuck there.
+__reset_display_modes() {
+    printf '\033[?25h\033[?2026l'
 }
 
 # WezTerm Shell Integration: OSC 133;D (command end) and OSC 133;C (command start)
@@ -251,9 +279,9 @@ if [[ "$TERM_PROGRAM" == "WezTerm" ]]; then
     trap '__wezterm_preexec' DEBUG
     # __reset_input_reporting stays after __wezterm_precmd: precmd is the element
     # that reads $?, so nothing new goes in front of it.
-    PROMPT_COMMAND='__wezterm_in_prompt=1; __wezterm_precmd; __reset_input_reporting; set_prompt; add_line; __osc7_cwd; __wezterm_in_prompt=""'
+    PROMPT_COMMAND='__wezterm_in_prompt=1; __wezterm_precmd; __reset_input_reporting; __reset_display_modes; set_prompt; add_line; __osc7_cwd; __wezterm_in_prompt=""'
 else
-    PROMPT_COMMAND='__reset_input_reporting; set_prompt; add_line; __osc7_cwd'
+    PROMPT_COMMAND='__reset_input_reporting; __reset_display_modes; set_prompt; add_line; __osc7_cwd'
 fi
 
 # git completion
