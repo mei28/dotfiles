@@ -32,6 +32,14 @@ do
   end
 end
 
+-- Poppo is installed only on babalab-mac (nix-darwin/hosts/babalab-mac.nix), while
+-- this config is shared by every macOS host. Loaded after the reload hotkey because
+-- poppo.lua raises when Poppo's state file changes shape, and that must not leave
+-- alt+ctrl+r unbound.
+if hs.fs.attributes("/Applications/Poppo.app") then
+  require('poppo')
+end
+
 -- visible key
 -- hs.eventtap.new({ hs.eventtap.event.types.keyDown, hs.eventtap.event.types.systemDefined },
 --   function(event)

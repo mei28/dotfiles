@@ -262,3 +262,48 @@ DiffDeck の監視（macOS の kqueue）はディレクトリの中のファイ�
 この原因は確かめていない。
 それ以外の動きは、2026-12-14 に DiffDeck 0.1.3 と Rex.app 1.0.1-preview.2 で確かめた。
 パッチで足したキーの動きは、パッチを当てた DiffDeck のソースにキー入力を送るテストで確かめた（テストは dotfiles に残していない）。
+
+## Poppo で集中時間とエージェントの稼働を記録する
+
+Poppo（<https://github.com/nwiizo/poppo>）はメニューバーに常駐するポモドーロタイマーである。
+集中している時間と一緒に、Rex のペインで Working と報告されたエージェントの数と区間を記録する。
+`poppo` コマンドからも同じタイマーを操作でき、記録は `poppo report --markdown` で書き出せる。
+
+Poppo は `nix-darwin/hosts/babalab-mac.nix` が Homebrew の cask（`nwiizo/tap/poppo`）として入れる。
+Rex を使うのが babalab-mac だけなので、sbi-mac も読む `config/homebrew.nix` には書いていない。
+配布版は Apple の公証を受けていない。
+上流の README によると、macOS が初回の起動を止めることがあり、そのときはシステム設定の「プライバシーとセキュリティ」で許可する。
+darwin の設定を適用すると、`homebrew.onActivation.upgrade` によって Poppo も新しい版に上がる。
+上流の README は更新の前に Poppo を終了するよう求めているので、新しい版が出ているときは適用の前に Poppo を終了しておく。
+
+Poppo は Rex.app に同梱の rex コマンドを、サーバーを起動しない指定（`--autostart=false`）で呼ぶ。
+呼び出すのは状態の照会とイベントの購読、ペインを開くときのフォーカスの移動とセッションの切り替え（`session.select`）である。
+ペインに文字を入力する呼び出しはない。
+初期設定では全セッションが記録の対象で、Rex に登録したホスト（TailUbuntu）にも約 1 分ごとに照会する。
+照会して得たペイン名と端末タイトルは `~/Library/Application Support/Poppo/state.json` に保存する。
+Poppo の設定も計測履歴と同じこのファイルに入るので、dotfiles では管理していない。
+rex の呼び出しは v0.1.1 のソースで確かめ、照会の間隔は上流の README による。
+
+### 休憩の合図を画面に出す
+
+Poppo の合図は休憩の始まりと終わりに鳴るカッコウ音だけで、音量は 0.65 に固定されている（v0.1.1 のソースで確かめた）。
+音に気づかないときのために、Hammerspoon の `.hammerspoon/poppo.lua` が同じ時点を画面にも出す。
+`poppo.lua` は Poppo の `state.json` を `hs.pathwatcher` で監視し、合図を出すかどうかを `.hammerspoon/poppo_core.lua` で判定する。
+合図を出すのは、休憩が始まったときと、休憩が最後まで終わったときである。
+手動で止めた休憩には出さない。
+どちらも Poppo のカッコウ音が鳴る条件に合わせてある。
+Hammerspoon を再読み込みした時点の状態には合図を出さず、枠だけを今の状態に合わせて出す。
+
+`poppo.lua` の先頭の `CONFIG` で、次の 3 種類の合図を 1 つずつ有効・無効にする。
+変えたら alt+ctrl+r で Hammerspoon を再読み込みする。
+
+- `overlay`：すべての画面に暗い幕をかけ、大きな文字で知らせる。休憩の始まりは緑、休憩明けは黄色で示す。幕はクリックか Esc で閉じるまで残る。
+- `border`：休憩のあいだ、すべての画面の縁に緑の枠を出す。
+- `notification`：通知センターに出す。画面に出た通知を閉じるまで残したいときは、システム設定の「通知」で Hammerspoon の通知の表示形式を変える。
+
+`init.lua` は `/Applications/Poppo.app` があるときだけ `poppo.lua` を読み込む。
+`.hammerspoon` は sbi-mac にも配られるが、Poppo を入れているのは babalab-mac だけだからである。
+`state.json` は Poppo の内部の形式で、公開された仕様ではない。
+Poppo の更新で `poppo.lua` が読む項目が変わると、`poppo.lua` はどの項目が合わないかを画面に出してエラーで止まる。
+`init.lua` は alt+ctrl+r を登録してから `poppo.lua` を読み込むので、このときも再読み込みはできる。
+判定は `poppo_core.lua` を LuaJIT で読み込む使い捨てのテストで確かめた（テストは dotfiles に残していない）。

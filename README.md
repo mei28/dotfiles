@@ -274,7 +274,7 @@ just lint-shell           # shellcheck
 ### macOS (macos profile + darwin)
 - symlink: hammerspoon, aerospace, wezterm, karabiner, raycast, raycast-scripts, rex (rex-tools.nix を import するホストだけ)
 - Raycast Script Commands: `.config/raycast-scripts/` (Paco のショートカットを Raycast の検索から呼ぶ)
-- Homebrew cask: aerospace, hammerspoon, wezterm@nightly, raycast, marta, azookey, thaw
+- Homebrew cask: aerospace, hammerspoon, wezterm@nightly, raycast, marta, azookey, thaw, poppo (babalab-mac だけ)
 - フォント: nerd-fonts.hack, nerd-fonts.symbols-only
 
 ---
