@@ -30,6 +30,9 @@ local COLORS = {
 
 local BORDER_WIDTH = 10
 
+-- Handwritten face that ships with macOS.
+local FONT = "Noteworthy-Bold"
+
 local STATE_DIR = os.getenv("HOME") .. "/Library/Application Support/Poppo"
 local STATE_PATH = STATE_DIR .. "/state.json"
 
@@ -61,6 +64,7 @@ local function text(value, size, color, y, h)
 	return {
 		type = "text",
 		text = value,
+		textFont = FONT,
 		textSize = size,
 		textColor = color,
 		textAlignment = "center",
@@ -80,9 +84,11 @@ local function showOverlay(msg, color)
 				strokeColor = color,
 				strokeWidth = BORDER_WIDTH * 3,
 			},
-			text(msg.title, 120, color, "30%", "20%"),
-			text(msg.body, 40, COLORS.text, "52%", "10%"),
-			text("クリックか Esc で閉じる", 22, COLORS.muted, "80%", "6%")
+			-- Noteworthy's line is 1.6 times its size (192pt at 120pt), so the title
+			-- frame takes 24% to hold one line on a 956pt-tall laptop screen.
+			text(msg.title, 120, color, "28%", "24%"),
+			text(msg.body, 40, COLORS.text, "53%", "10%"),
+			text("click or esc to dismiss", 22, COLORS.muted, "80%", "6%")
 		)
 		c:clickActivating(false)
 		c:canvasMouseEvents(true)

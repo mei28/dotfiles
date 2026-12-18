@@ -101,16 +101,15 @@ end
 function M.message(event)
 	if event.kind == "break_start" then
 		return {
-			title = (event.long and "長い休憩 " or "休憩 ") .. minutes(event.minutes) .. " 分",
-			body = "集中がひと区切りつきました。画面から離れて休みましょう",
+			title = (event.long and "Long break" or "Break") .. " · " .. minutes(event.minutes) .. " min",
+			body = "Step away from the screen",
 		}
 	end
 	if event.kind == "break_end" then
-		return {
-			title = "休憩おわり",
-			body = event.focusMinutes and ("集中 " .. minutes(event.focusMinutes) .. " 分を始めました")
-				or "タイマーは止まっています",
-		}
+		if event.focusMinutes then
+			return { title = "Focus · " .. minutes(event.focusMinutes) .. " min", body = "Break is over" }
+		end
+		return { title = "Break over", body = "Timer stopped" }
 	end
 	error("unknown Poppo cue: " .. tostring(event.kind), 0)
 end
