@@ -49,8 +49,13 @@ end
 local config = {
 	showtime = 0.2,
 	layout = "ebi", -- Default layout
-	targets = { en = { name = enName, kind = enKind }, jp = { name = jpMethod, kind = "method" } },
-	displayName = { en = enName, jp = jpDisplayName },
+	-- kaede: the Kaede IME (~/Documents/Kaede), selected by pressing both Cmd keys together
+	targets = {
+		en = { name = enName, kind = enKind },
+		jp = { name = jpMethod, kind = "method" },
+		kaede = { name = "Kaede", kind = "method" },
+	},
+	displayName = { en = enName, jp = jpDisplayName, kaede = "Kaede" },
 	-- Decision log for diagnosing missed switches; flip to false once stable.
 	debug = true,
 }

@@ -1,4 +1,5 @@
--- Pure decision logic for Cmd-tap IME switching (left Cmd -> en, right Cmd -> jp).
+-- Pure decision logic for Cmd-tap IME switching (left Cmd -> en, right Cmd -> jp,
+-- both Cmd together -> kaede).
 -- No hs.* dependencies so it can be unit-tested with plain Lua; ime.lua wires it
 -- to hs.eventtap and hs.keycodes.
 
@@ -26,19 +27,22 @@ function M.newCmdState()
 		[L_CMD] = newKeyState(),
 		[R_CMD] = newKeyState(),
 		eligible = nil, -- keyCode of the press allowed to fire a switch (see below)
+		chord = false, -- both Cmd keys were held at once during the eligible press
 	}
 end
 
--- Feed one event; returns "en" / "jp" when a switch should fire, else nil.
+-- Feed one event; returns "en" / "jp" / "kaede" when a switch should fire, else nil.
 -- eventType: "flagsChanged" | "keyDown"; cmdFlag: whether the event's flags
 -- contain Cmd (aggregate across left and right).
 -- isKeyRepeat: true for autorepeat keyDown events.
 --
--- Only the FIRST press of an overlap (a roll across both Cmd keys) is
--- switch-eligible: firing on every release would send TIS two input-source
--- switches within milliseconds, and rapid back-to-back switches are exactly
--- what leaves apps stuck in the previous source. The eligible key fires on
--- its release; the later press's release reports "secondary".
+-- An overlap of both Cmd keys is a chord and selects "kaede"; rolls cannot be
+-- told apart from a chord without timing, so they select it too. Only the
+-- FIRST press of an overlap is switch-eligible: firing on every release would
+-- send TIS two input-source switches within milliseconds, and rapid
+-- back-to-back switches are exactly what leaves apps stuck in the previous
+-- source. The eligible key fires on its release; the later press's release
+-- reports "secondary".
 function M.handleCmdEvent(state, eventType, keyCode, cmdFlag, isKeyRepeat)
 	if eventType == "flagsChanged" and (keyCode == L_CMD or keyCode == R_CMD) then
 		local key = state[keyCode]
@@ -53,6 +57,9 @@ function M.handleCmdEvent(state, eventType, keyCode, cmdFlag, isKeyRepeat)
 			key.comboKeyCode = nil
 			if state.eligible == nil then
 				state.eligible = keyCode
+				state.chord = false
+			else
+				state.chord = true
 			end
 		else
 			-- the key is down, so this flagsChanged is its release. cmdFlag may
@@ -65,6 +72,8 @@ function M.handleCmdEvent(state, eventType, keyCode, cmdFlag, isKeyRepeat)
 			elseif key.usedAsModifier then
 				reason = "combo"
 				comboKeyCode = key.comboKeyCode
+			elseif state.chord then
+				decision = "kaede"
 			elseif keyCode == L_CMD then
 				decision = "en"
 			else
@@ -72,6 +81,7 @@ function M.handleCmdEvent(state, eventType, keyCode, cmdFlag, isKeyRepeat)
 			end
 			if keyCode == state.eligible then
 				state.eligible = nil
+				state.chord = false
 			end
 			key.down = false
 			key.usedAsModifier = false
@@ -138,10 +148,14 @@ end
 function M.planSwitch(lang, currentMethod, currentLayout, target, layoutEnabled)
 	local needsSwitch = not M.inputMatches(target, currentMethod, currentLayout)
 	local layout = nil
-	if lang == "en" and layoutEnabled then
+	-- Kaede reads the raw keys and applies the layout itself, so it needs the
+	-- remap off like en
+	if lang == "jp" then
+		if not layoutEnabled then
+			layout = "enable"
+		end
+	elseif layoutEnabled then
 		layout = "disable"
-	elseif lang == "jp" and not layoutEnabled then
-		layout = "enable"
 	end
 	return needsSwitch, layout
 end
