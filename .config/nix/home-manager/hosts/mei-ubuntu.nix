@@ -26,6 +26,8 @@ in
     ../modules/claude.nix
     ../modules/codex.nix
     ../modules/opencode.nix
+    # pstack plugin for Claude Code, this host and babalab-mac only
+    ../modules/pstack.nix
     # SSH 中は GNOME の自動サスペンドを止める (systemd user service)
     ../modules/inhibit-suspend-on-ssh.nix
     # IME は fcitx5。GNOME 標準の ibus-daemon ユニットは毎回失敗するので mask する

@@ -1,6 +1,6 @@
 # スキルの上流
 
-上流から取り込んだスキルと、取り込んだ時点の版の一覧である。
+上流から取り込んだスキルとプラグインと、取り込んだ時点の版の一覧である。
 `just skills-upstream` が下の表を読み、上流が変わったかどうかを一行ずつ表示する。
 表示は判断の材料にとどめ、取り込むかどうかは毎回人が決める。
 取り込んだら、同じコミットで `pin` と `imported` を更新する。
@@ -31,6 +31,7 @@
 | japanese-tech-writing | github-path | nwiizo/suiko-eval | eval | 9da922e7 | 2026-12-08 |
 | japanese-tech-writing | github-release | p1ass/textlint-rule-preset-ai-words-ja | - | v1.2.1 | 2026-10-21 |
 | rex | rex-stub | Rex | - | 2 | 2026-12-08 |
+| pstack | github-path | cursor/plugins | harness/pstack/claude-code | aa9d1dfe | 2026-12-19 |
 
 各行の取り込み先は次のとおりである。
 
@@ -39,6 +40,7 @@
 - herdr：`herdr/SKILL.md` は上流の `skills/herdr/SKILL.md` と同じものである。本体の版は `flake.nix` で固定している。
 - japanese-tech-writing と tech-writing：取り込みの記録は `japanese-tech-writing/references/third-party-notices.md` と `upstream-humanizer.md` にある。suiko と ai-words-ja の CLI と辞書は nix（`.config/nix/pkgs/`）で固定している。
 - rex：`rex skill setup` が書くスタブをそのまま置いている。本文は Rex 本体が毎回出すので、追うのはスタブ自体の版だけである（`docs/rex.md`）。
+- pstack：skills には置かず、Claude Code のプラグインとして babalab-mac と mei-ubuntu だけで読み込む。版は `.config/nix/home-manager/modules/pstack.nix` の `rev` で固定していて、`pin` はその先頭 8 文字である。更新の手順もこのファイルにある。
 
 ## 未導入の候補
 
