@@ -261,6 +261,8 @@ dotfiles で開くと、下の行に「Limited file watching · retry every 15s�
 DiffDeck の監視（macOS の kqueue）はディレクトリの中のファイルを一つずつ開くので、開けないリンクがあるとそのディレクトリの登録が失敗するからである。
 この原因は確かめていない。
 それ以外の動きは、2026-12-14 に DiffDeck 0.1.3 と Rex.app 1.0.1-preview.2 で確かめた。
+ctrl+q g で開いて閉じる動きは、2026-12-21 に Rex.app 1.0.1（build 2429）でも確かめた。
+2026-12-17 に入ったこの版では `rex.block(id)` が呼べなくなったので、`diffdeck.lua` は `rex.block.call` と `block.close` を使う。
 パッチで足したキーの動きは、パッチを当てた DiffDeck のソースにキー入力を送るテストで確かめた（テストは dotfiles に残していない）。
 
 ## Poppo で集中時間とエージェントの稼働を記録する

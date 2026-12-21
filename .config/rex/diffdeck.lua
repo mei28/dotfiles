@@ -10,14 +10,17 @@
 -- action again in the same window, or quitting DiffDeck with q, closes it.
 
 local LABEL = "diffdeck"
+local TERMINAL = "com.superlogical.terminal"
 local SHELL = "com.superlogical.terminal.shell"
 -- Where the floating layer sits, as [x, y, w, h] fractions of the window.
 local BOUNDS = { 0.08, 0.08, 0.84, 0.84 }
 
 -- The working directory of the program in the foreground of the block: the shell, or
 -- whatever runs in it, such as Claude Code in the project it works on.
-local function directory(block)
-	local process, err = block:process({})
+-- rex.block.call, not a rex.block(id) handle: the Rex.app build of 2026-12-17 no longer
+-- makes rex.block callable, though Rex's documentation still shows the handle form.
+local function directory(block_id)
+	local process, err = rex.block.call(TERMINAL, "process", { block_id = block_id })
 	if process == nil then
 		error("DiffDeck: cannot read the pane's process: " .. err, 0)
 	end
@@ -72,11 +75,14 @@ rex.action({
 	run = function(ctx)
 		local window, open = window_and_open_pane(ctx.block_id)
 		if open then
-			rex.block(open):close()
+			local closed, err = rex.call("block.close", { session_id = ctx.session_id, block_id = open })
+			if closed == nil then
+				error("DiffDeck: cannot close DiffDeck: " .. err, 0)
+			end
 			return { closed = open }
 		end
 
-		local root = folder_to_show(directory(rex.block(ctx.block_id)))
+		local root = folder_to_show(directory(ctx.block_id))
 		local layer, err = rex.session.new_layer({
 			window_id = window,
 			bounds = BOUNDS,
