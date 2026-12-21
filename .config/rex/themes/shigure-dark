@@ -1,0 +1,25 @@
+# Shigure Dark, built on the Shigure UI palette: Ink, Cream, Red, Wine, Gold and Paper.
+# Red text is lighter than the palette's Red, which reaches only 3.5 on Ink.
+# settings.lua imports it into the dark slot.
+palette = 0=#2a2624
+palette = 1=#e8534f
+palette = 2=#8dba74
+palette = 3=#d9a93c
+palette = 4=#6f98cf
+palette = 5=#d37fa8
+palette = 6=#6fb2a6
+palette = 7=#d8ccb0
+palette = 8=#7d746c
+palette = 9=#f27468
+palette = 10=#a8d08f
+palette = 11=#ebc266
+palette = 12=#8fb3e0
+palette = 13=#e59cc0
+palette = 14=#8fcfc3
+palette = 15=#fafaf5
+background = #1a1a1a
+foreground = #f2e6c8
+cursor-color = #d62828
+cursor-text = #fafaf5
+selection-background = #7c1212
+selection-foreground = #fafaf5

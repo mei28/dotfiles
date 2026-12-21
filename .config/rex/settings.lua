@@ -1,4 +1,5 @@
--- Settings of Rex for Mac, following ~/.config/wezterm. The app keeps these itself,
+-- Settings of Rex for Mac, following ~/.config/wezterm except for the themes, which
+-- are Rex's own (themes/shigure-light and themes/shigure-dark). The app keeps these itself,
 -- not in init.lua, so the apply_settings action sets them one by one. Run it as
 -- "Apply Settings" from the command palette: the app refuses actions sent from
 -- the CLI unless Remote Control is on.
@@ -9,12 +10,16 @@
 -- The shell is left empty, so Rex starts the login shell, as WezTerm's default_prog
 -- did with ~/.nix-profile/bin/bash -l.
 
-local theme_file = os.getenv("HOME") .. "/.config/rex/themes/kanagawa-gogh"
+local themes = os.getenv("HOME") .. "/.config/rex/themes/"
 
--- Applied in order. The dark scheme comes first so the imported theme lands in the dark slot.
+-- Applied in order. An imported theme lands in the slot of the current scheme, so each
+-- import follows a switch to its scheme. Auto then follows the macOS appearance.
 local settings = {
+	{ "client.setting.interface.appearance.scheme", { value = "light" } },
+	{ "client.theme.import", { path = themes .. "shigure-light" } },
 	{ "client.setting.interface.appearance.scheme", { value = "dark" } },
-	{ "client.theme.import", { path = theme_file } },
+	{ "client.theme.import", { path = themes .. "shigure-dark" } },
+	{ "client.setting.interface.appearance.scheme", { value = "auto" } },
 	{ "client.setting.terminal.typography.font", { value = "UDEV Gothic" } },
 	{ "client.setting.terminal.advanced_fonts.fallback_fonts", { value = "Hack Nerd Font Mono, Source Han Code JP" } },
 	{ "client.setting.terminal.typography.size", { value = 16 } },

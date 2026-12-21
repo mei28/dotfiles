@@ -12,9 +12,11 @@ Rex の設定の置き場所、変更の反映のしかた、エージェント�
 - `.config/rex/close.lua`：閉じるキーと、閉じる前に確認するアクション。
 - `.config/rex/settings.lua`：Mac アプリの Settings の値と、それを反映する Apply Settings アクション。
 - `.config/rex/diffdeck.lua`：DiffDeck を浮かせて開く Toggle DiffDeck アクションと、そのキーの ctrl+q g（「DiffDeck で今の変更を確かめる」の節）。
-- `.config/rex/themes/kanagawa-gogh`：WezTerm に内蔵の配色 Kanagawa (Gogh) を Ghostty のテーマ形式で書き出したもの。
+- `.config/rex/themes/shigure-light`、`shigure-dark`：Shigure UI のパレットの 6 色をもとにした配色。Ghostty のテーマ形式で書いてある。
 
 キーと Settings の値は WezTerm の設定に合わせている。
+配色は例外で、WezTerm の Kanagawa (Gogh) をやめて、2026-12-21 に Rex だけの配色にした。
+Apply Settings はライト用とダーク用を読み込んだあと Color Scheme を auto にするので、macOS の外観に合わせて切り替わる。
 例外は cmd+n（新しいセッション）、ctrl+q n / p（次・前のタブ）、ctrl+q b（サイドバーの表示・非表示）、閉じるキーで、理由は keys.lua と close.lua のコメントに書いてある。
 WezTerm になかったキーとして、ctrl+q g（DiffDeck）を足した。
 Ghostty の設定は古いので、基準にしていない。

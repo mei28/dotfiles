@@ -1,0 +1,25 @@
+# Shigure Light, built on the Shigure UI palette: Paper, Ink, Red, Wine, Cream and Gold.
+# Green, blue, cyan and magenta come from its cover art. Colors 1-6 reach a contrast of 4.5 on Paper.
+# settings.lua imports it into the light slot.
+palette = 0=#1a1a1a
+palette = 1=#d62828
+palette = 2=#4a7a30
+palette = 3=#94650a
+palette = 4=#426295
+palette = 5=#a33a6e
+palette = 6=#2e7d7a
+palette = 7=#f2e6c8
+palette = 8=#7a7068
+palette = 9=#7c1212
+palette = 10=#5e9442
+palette = 11=#d9a93c
+palette = 12=#4476ab
+palette = 13=#c05a8c
+palette = 14=#3e9692
+palette = 15=#fffdf8
+background = #fafaf5
+foreground = #1a1a1a
+cursor-color = #d62828
+cursor-text = #fafaf5
+selection-background = #f2e6c8
+selection-foreground = #1a1a1a
