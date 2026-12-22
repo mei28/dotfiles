@@ -8,16 +8,17 @@
   // Claude が使えないときの主軸として使うので、フル権限の build を既定にする。
   "default_agent": "build",
 
-  // AGENTS.md の Hard Rules「push と PR の作成の前に承認を得る」を permission でも
-  // 担保する。ローカルの commit は Hard Rules が聞かずに行うと決めているので、ask に
-  // しない。opencode の build agent は既定で bash を全部通すため、明示しないと
-  // 素通りする（allow リストに無いものを聞く Claude Code とは向きが逆）。
+  // AGENTS.md の Hard Rules「push・PR の作成・PR の merge は毎回承認を得る」を
+  // permission でも担保する。ローカルの commit は Hard Rules が聞かずに行うと決めて
+  // いるので、ask にしない。opencode の build agent は既定で bash を全部通すため、
+  // 明示しないと素通りする（allow リストに無いものを聞く Claude Code とは向きが逆）。
   // ask になった要求は Clawd on Desk のバブルにも出る。
   "permission": {
     "bash": {
       "*": "allow",
       "git push *": "ask",
-      "gh pr create *": "ask"
+      "gh pr create *": "ask",
+      "gh pr merge *": "ask"
     }
   }
 
