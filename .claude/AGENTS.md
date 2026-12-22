@@ -29,23 +29,39 @@ Below, "the `x` skill" means exactly this. Each skill's `description` states its
 
 Violating any of these sends the work back. There are no exceptions.
 
-- No fallback code.
-- Fail explicitly on errors. Never suppress them.
-- Fail fast: make errors explicit and immediate.
-- No "just in case" defensive code.
-- Never create an alternative implementation without confirming first.
-- Never proceed on an assumption. Ask before implementing when uncertain.
-- No implementation code before a failing test has been run and watched fail: the `tdd` skill.
+- Do not hide failures. Let errors surface and stop where they happen; never swallow them. No
+  fallback code that silently switches to another value or path when something fails. Put a
+  guard only where data crosses a system boundary (CLI arguments, config files, external APIs,
+  the network) or where the guarded state can legitimately occur.
+- Work within the contract: what a grill-me session settled and the user approved, or, without
+  one, the user's request as written. Inside it, make reversible technical choices yourself,
+  throwaway prototypes included, and record what you chose and why. Stop and ask before
+  implementing when a requirement or preference is unclear, when the approach the contract
+  fixes would change (for example, switching methods after getting stuck), or when the done
+  condition itself would need to change. Never relax the done condition to finish: no mocking
+  out what is being checked, no weakened assertions, no skipped checks. If the check itself is
+  wrong, fix it in a separate commit and say so. At a genuine dead end, stop without relaxing
+  anything and report what blocks you.
+- Before changing behavior-bearing code, run a check that fails before the change and passes
+  after it (a test, a repro script, a disposable check in the scratchpad), and watch it fail.
+  Declarative config, docs, and throwaway prototypes are exempt. The `tdd` skill decides the
+  form of the check and when the full TDD loop applies.
 - Structural and behavioral changes never share a commit; the structural one goes first:
   the `tidy-first` skill.
-- Ask before commit, push, and PR creation. Present what changed and its blast radius.
-  Approving a `niwashi` decomposition table counts as asking for the local commits each task
-  agent makes on its own task branch; merging into the integration branch, pushing, and PR
-  creation still need their own approval.
+- Commit locally without asking, on the current branch, main included. Stage only changes you
+  made; if a file you touched also holds the user's uncommitted changes, ask first. Before each
+  commit, run the tests, lint, and type checks that cover what you changed; a check that
+  already fails on the base does not block, so report it in one line. Right before committing,
+  state the situation and what goes in (files, message, structural or behavioral); right after,
+  give the SHA. Where nobody reads the reply (a niwashi child, a contract loop), write this to
+  the report or the decision log.
+- Pushing, opening a PR, and merging a PR each need the user's approval, every time. When
+  asking, list the commits (what, why, blast radius) and the checks not run locally. Before
+  pushing, run every repository-wide check that runs locally, name the ones left to CI, and
+  report CI's result after the push. In Claude Code a PreToolUse hook turns these commands into
+  a permission prompt, and answering that prompt is the approval.
 - Ask before closing a pane, tab, or workspace, and before removing a worktree. Merging is not
   permission to tear down. Leave the worktree standing until told otherwise.
-- Never add CLAUDE CODE signatures or `Co-Authored-By` trailers to commits.
-- Commit only when the test suite passes and linter/type warnings are resolved.
 
 ## Defaults
 
@@ -123,7 +139,8 @@ Replace vague superlatives with specifics:
 
 ## Git Workflow
 
-Confirmation, signatures, and the test gate are in Hard Rules.
+Approval and the test gate are in Hard Rules. Never add CLAUDE CODE signatures or
+`Co-Authored-By` trailers; Claude Code also blocks them in `settings.json`.
 
 - Angular.js prefixes: `feat` / `fix` / `docs` / `style` / `refactor` / `perf` / `test` / `chore`;
   include rationale, context, and purpose in the body.
