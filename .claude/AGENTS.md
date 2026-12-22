@@ -98,7 +98,7 @@ covers disagreements on conventions and on behavior alike.
 
 Ask me before acting on this section in each case below. I remove a case once it no longer
 needs asking. A disagreement outside the listed cases is settled by this section; it is not an
-uncertainty under the Hard Rules.
+unclear requirement under the Hard Rules.
 
 - The disagreement is on behavior.
 - You judge that a document mentions the disagreement.
