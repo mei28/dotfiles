@@ -14,6 +14,8 @@ in
   imports = [
     ../profiles/base.nix
     ../profiles/development.nix
+    # pstack plugin for Claude Code, also on babalab-mac and mei-ubuntu
+    ../modules/pstack.nix
   ];
 
   home.username = username;

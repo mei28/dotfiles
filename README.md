@@ -333,7 +333,7 @@ skills は 6 系統:
 - ツール固有: `marimo-notebook` (marimo ノートブックの記法とハマりどころ。上流は marimo-team/skills)
 - Kaggle: `kaggle-onboard`, `kaggle-validation`, `kaggle-experiment`, `kaggle-submit`, `kaggle-retro` (手順と判断。コマンドは waggle (テンプレート repo) の justfile)
 
-pstack (poteto のワークフロー集。上流は cursor/plugins) は skills に置かず、Claude Code のプラグインとして babalab-mac と mei-ubuntu だけで読み込む。
+pstack (poteto のワークフロー集。上流は cursor/plugins) は skills に置かず、Claude Code のプラグインとして babalab-mac・mei-ubuntu・qia-aws だけで読み込む。
 スキルは `/pstack:*` で呼ぶ。
 `modules/pstack.nix` が `CLAUDE_CODE_PLUGIN_DIRS` を設定し、版もそこで固定する。
 全ホストで共有する `settings.json` の enabledPlugins には入れない。

@@ -20,7 +20,7 @@ in
     ../modules/claude.nix
     ../modules/codex.nix
     ../modules/opencode.nix
-    # pstack plugin for Claude Code, this host and mei-ubuntu only
+    # pstack plugin for Claude Code, also on mei-ubuntu and qia-aws
     ../modules/pstack.nix
     # Programs used from Rex panes (the Rex app itself is installed by hand)
     ../modules/rex-tools.nix
