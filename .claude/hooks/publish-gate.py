@@ -12,6 +12,10 @@ Output contract:
   tokenized.
 - exit 2: the input is not what Claude Code sends. Exit 2 blocks the Bash call on every Claude
   Code version, so a broken hook stops pushes instead of letting them through.
+
+Not covered: commands inside quotes, such as `sh -c 'git push'` or `out="$(git push)"`, and
+git aliases (none of the current ones push). Reading inside quotes would also read every commit
+message that mentions a push, and ask on each of those commits.
 """
 
 import json
@@ -76,6 +80,10 @@ def publish_command(command):
     """
     lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
+    # shlex starts a comment at any `#`, even inside a word like `a#b`, and drops the rest of
+    # the line, where bash only does so at the start of a word. Reading comments as words
+    # can only add prompts, never hide a push.
+    lexer.commenters = ""
     words = list(lexer)
     for i, word in enumerate(words):
         name = os.path.basename(word)

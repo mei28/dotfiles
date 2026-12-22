@@ -343,7 +343,7 @@ hooks は `settings.json` から呼ばれる:
 - `wezterm-state.sh` — 状態 (idle/thinking/executing) を WezTerm に反映
 - `herdr-agent-state.sh` — herdr にエージェント状態を通知
 - `rex-session-start.sh` — Rex の中では、セッションとペインの位置をエージェントに伝える (Rex の外と herdr の中では何もしない)
-- `publish-gate.py` — PreToolUse で Bash のコマンドを調べ、push・`gh pr create`・`gh pr merge` を許可の確認に回す（Claude Code の auto mode は、これらを確認なしで通す）
+- `publish-gate.py` — PreToolUse で Bash のコマンドを調べ、push・`gh pr create`・`gh pr merge` を許可の確認に回す（Claude Code の auto mode は、これらを確認なしで通す）。`sh -c '…'` や `"$(git push)"` のように引用符の中にあるコマンドは調べない
 - `clawd-hook.sh` — Clawd on Desk のフックを呼ぶ。Clawd のないホストでは何もしない。Clawd がフックを入れ直すと元の直接呼び出しに戻るので、そのときは包み直す
 
 Stop には `third_party/claude-code/claude-code-japanese-guard` の `japanese-guard.py` も登録している。
