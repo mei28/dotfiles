@@ -17,9 +17,15 @@ TDD does not apply to these. Proceed without saying anything:
 - Declarative config with no behavior of its own (Nix, YAML, editor config, dotfiles).
 - Documentation, prose, comments.
 - One-off scripts and exploratory spikes not meant to survive.
-- Repos where the probe below finds no harness that can express the assertion.
+
+Experiment code, Kaggle code, and research code are in scope even when exploratory: run the
+full loop there, and skipping it takes the one-line reason below.
 
 Probe in this order: `justfile` recipes matching `test*`, then package manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `Package.swift`, `Makefile`), then an existing test directory. A lint-or-build-only recipe is not a harness. This dotfiles repo has only `check`, `fmt`, and `lint-shell`, none of which can assert a behavior.
+
+When the probe finds no harness, the full loop does not apply, but AGENTS.md still asks for one
+failing check before behavior-bearing code changes: write a disposable check in the scratchpad,
+run it, and watch it fail first. Dotfiles scripts are the usual case.
 
 Only when the change *is* testable and you are skipping TDD anyway, say so in one line with the reason, then proceed.
 

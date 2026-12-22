@@ -87,10 +87,11 @@ agrees to more; each agent is a full session against a quota. Present this table
 - Integration line: branch `integ-<slug>`, worktree `.bonsai/integ-<slug>`, no agent. It is
   part of the same approval.
 
-Approving the table approves three things: creating the issues, one per task plus a parent
-tracking issue (the `issue-driven` skill owns everything issue- and PR-shaped); creating the
-worktrees and opening them; and local commits by each task agent on its own task branch. It
-does not approve merging into the integration branch, pushing, or opening PRs.
+Approving the table approves two things: creating the issues, one per task plus a parent
+tracking issue (the `issue-driven` skill owns everything issue- and PR-shaped); and creating
+the worktrees and opening them. Task agents commit on their own branches without asking, as
+AGENTS.md allows. Approving the table does not approve merging into the integration branch,
+pushing, or opening PRs.
 
 The branch name is also the agent's name and its label in the environment: `i<issue#>-<slug>`,
 within `[a-z][a-z0-9_-]{0,31}`. Issues come first, because the name needs the number.

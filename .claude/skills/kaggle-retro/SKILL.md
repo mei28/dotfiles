@@ -33,11 +33,11 @@ during them; this is the moment.
 4. Template review. From the friction log (things typed by hand, recipes that were missing or wrong,
    modules copied between experiments, tests that were missing), write the list of changes to
    `waggle`. Make each change in the template repository as its own commit with tests for
-   `src/kgl` (`tdd` skill), present the commits for approval (`commit` skill), and push after approval.
+   `src/kgl` (`tdd` skill), commit them (`commit` skill), and push after the user approves the push.
 5. Skills review. For each `kaggle-*` skill: did it trigger when it should have, which steps were
    wrong or missing, which references were read and which never were. Edit the skills in
-   `~/dotfiles/.claude/skills/kaggle-*`, run the skill-creator validator on each, and present the
-   commits for approval.
+   `~/dotfiles/.claude/skills/kaggle-*`, run the skill-creator validator on each, and commit them
+   (`commit` skill); pushing the dotfiles needs its own approval.
 6. Plugin review. Which `nvidia-kaggle` workflows were used, what failed, what was missing. Write it
    into `docs/retro.md`; open an upstream issue only when the user asks.
 7. Put the final result (rank, medal, CV and LB of the chosen submissions) at the top of the
