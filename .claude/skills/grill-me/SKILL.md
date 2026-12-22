@@ -5,8 +5,9 @@ description: Interviews you one question at a time, mapping the subject as a dec
 
 # grill-me
 
-Interview until you and the user reach a shared understanding. The result is not a document; it is
-a sharper version of the idea. Do not act on it until the user confirms the understanding is shared.
+Interview until you and the user reach a shared understanding. The result is a sharper version of
+the idea, written down as the contract that `AGENTS.md` holds the work to. Do not act on it until
+the user confirms the understanding is shared.
 
 ## The decision tree
 
@@ -80,11 +81,50 @@ comes first: keep asking one question at a time, and do not call `ExitPlanMode` 
 empty and the user has confirmed. Write the plan file from what the interview settled, not from what
 you assumed before it started.
 
+Plan mode lets you write only the plan file, so the decision log and the contract go there: a table
+with the log's columns, filled as the user answers, and the contract's six sections. The first step
+after the plan is approved copies both, word for word, to the `.tmp/` files below. Later readers
+then look in one place, whichever mode the grill ran in; the plan file's name changes per session
+and it lives outside the repository.
+
+## The decision log
+
+Pick a short kebab-case slug for the subject at the first question. As soon as the user answers,
+append one row to `.tmp/<slug>-decisions.tsv`, so the decisions survive a compacted or resumed
+session. The file starts with a header row, and cells stay on one line:
+
+```
+q	topic	decision	reason
+Q3	slug の形式	タイトルをローマ字にした ASCII	URL をデコードせずに読める（推奨どおり）
+```
+
+- `q`: the question number, or `open` for a decision the user deferred to a later session.
+- `reason`: the user's reason, or the recommendation's reason followed by `（推奨どおり）` when they
+  accepted it.
+
+When an answer reopens an earlier question, add a row for the new decision that names the row it
+replaces. Never edit or delete a row.
+
 ## Ending
 
 The session is done when the frontier is empty: every branch visited, nothing left silently assumed.
-Say so, and ask the user to confirm that the understanding is shared. Do not start implementing
-until they do.
+Say so, and put the contract in the reply under these six headings, in this order:
+
+1. `目標と範囲`: what the work achieves, and what it leaves alone.
+2. `方式`: the approach the user fixed. Changing it means asking again.
+3. `完了条件`: checks that pass or fail, as commands or steps someone can run.
+4. `見たい証拠`: what the final report has to show (check output, SHAs, screenshots).
+5. `止まる条件`: when to stop and ask, and when to stop at a dead end and report.
+6. `試作で決める問い`: each ungrillable question, with the throwaway version that settles it.
+
+Fill each item only from what the session settled. An item the session never settled is written
+as unsettled or goes back on the frontier; never fill it in yourself.
+
+Ask the user to confirm that the understanding is shared and the contract stands. Do not start
+implementing until they do. Once they confirm, write the confirmed text word for word to
+`.tmp/<slug>-contract.md`, ending with the decision log's path. When the session settled three
+questions or fewer and its work finishes in this session, skip the file: the reply is the contract.
+If the user changes the contract later, edit the file and log the change as a new row.
 
 Long sessions are a scope signal, not a thoroughness signal. When the questions keep multiplying,
 say the scope is too large and propose splitting the work into pieces to grill separately.
@@ -98,7 +138,8 @@ they had been making implicitly.
 Adapted from mattpocock/skills (MIT), <https://github.com/mattpocock/skills>: the `grilling`
 primitive and its `grill-me` front door, merged into one skill. Changes from upstream: sequential
 questioning instead of batched rounds, plain-text question format, the Explore subagent named
-explicitly, plan mode kept on with an explicit gate, and the category sweep inherited from the
-`dig` skill this replaces. Synced with upstream through 72188b29 (2026-12-04): questions are worded
+explicitly, plan mode kept on with an explicit gate, the category sweep inherited from the `dig`
+skill this replaces, and a decision log and a written contract in `.tmp/` (upstream's result is
+not a document). Synced with upstream through 72188b29 (2026-12-04): questions are worded
 so "yes" accepts the recommendation (95249b0b), and no question is asked while an exploration
 runs (72188b29).

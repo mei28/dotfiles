@@ -327,7 +327,7 @@ repo を編集すればそのまま全プロジェクトのセッションに反
 skills は 6 系統:
 
 - 委譲 (明示指示時のみ): `codex-implement`, `codex-review`, `antigravity-implement`, `antigravity-review`, `handoff`
-- 開発規律: `tdd`, `tidy-first`, `commit`, `grill-me` (要件を1問ずつ詰める尋問。上流は mattpocock/skills)
+- 開発規律: `tdd`, `tidy-first`, `commit`, `grill-me` (要件を1問ずつ詰める尋問。決定と契約を `.tmp/` に書く。上流は mattpocock/skills)
 - 文章: `tech-writing`, `japanese-tech-writing`, `cognitive-rhythm-writing`
 - 並行作業: `niwashi` (herdr と Rex のどちらでも動く), `herdr`, `rex` (Rex 公式のスタブ。本文は Rex 本体が出す)
 - ツール固有: `marimo-notebook` (marimo ノートブックの記法とハマりどころ。上流は marimo-team/skills)
