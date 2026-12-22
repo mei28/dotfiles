@@ -1,6 +1,7 @@
 # niwashi on Rex
 
-The operations SKILL.md names, written for Rex 0.1.0-preview.25. Rex's own CLI guide is the
+The operations SKILL.md names, written for Rex 0.1.0-preview.25 and used unchanged on Rex
+1.0.1 in a niwashi run on 2026-12-22. Rex's own CLI guide is the
 `rex` skill (it prints `rex __internal skill`); read it before the first control command.
 `codex-implement` uses the same operations for its supervised lane.
 
