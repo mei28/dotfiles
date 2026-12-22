@@ -7,8 +7,16 @@ Antigravity, and opencode). Only Claude-Code-specific rules belong here.
 
 ## Planning & Subagents
 - Use Plan mode for non-trivial tasks. Explore the codebase with the Explore subagent and design with the Plan subagent before implementing.
+  Inside a `/pstack:poteto-mode` run this does not apply: the contract from grill-me and the
+  playbook's own design steps take its place.
 - Implement in Claude Code as well. Codex / Antigravity come in only when the user asks for them;
   see the Multi-Tool AI Collaboration section in `AGENTS.md`.
+
+## pstack
+- When a pstack skill and `AGENTS.md` disagree, follow `AGENTS.md` and name the disagreement in
+  your reply. Known ones: the Worktree cleanup playbook removes worktrees without asking;
+  `no-comments` and `comment-sicko` strip the comments the Defaults ask for; Opening a PR works
+  from a raw `git worktree` instead of `bonsai`.
 
 ## Artifacts
 - Never create or publish an Artifact unless the user explicitly asks for one in the current
