@@ -38,21 +38,19 @@ labeled with the branch, and the terminal block in that tab carries the same lab
 Rex does not switch the app to a session created from the CLI. Tell the user the session and
 tab names; they open it from the session list.
 
-## open: the run's session, with the integration worktree as its first tab
+## open: the run's session, with the first task as its first tab
 
 ```bash
 SESSION="niwashi-$SLUG"
 if rex ls | awk 'NR > 1 { print $1 }' | grep -qx "$SESSION"; then
   echo "Rex session $SESSION already exists" >&2; exit 1
 fi
-rex new "$SESSION" -c "$INTEG" --window "integ-$SLUG"
-INTEG_BLOCK=$(rex block ls -s "$SESSION" -q --short=false)
-rex block rename "$INTEG_BLOCK" "integ-$SLUG" -s "$SESSION"
+rex new "$SESSION" -c "$WT" --window "$BRANCH"
+BLOCK=$(rex block ls -s "$SESSION" -q --short=false)
+rex block rename "$BLOCK" "$BRANCH" -s "$SESSION"
 ```
 
-The integration tab runs a plain shell.
-
-## open: a task worktree
+## open: each later task
 
 ```bash
 BLOCK=$(rex window new -s "$SESSION" "$BRANCH" -c "$WT" --focus=false --json |

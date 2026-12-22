@@ -154,11 +154,12 @@ Approval and the test gate are in Hard Rules. Never add CLAUDE CODE signatures o
 
 ## Issue-driven Development
 
-Work that gets a branch or worktree starts from an approved GitHub issue; small in-place
-edits and investigation do not need one.
+Work that gets a branch or worktree starts from an approved GitHub issue. Small in-place
+edits and investigation do not need one, nor do the temporary worktrees a subagent gets for a
+helper whose result comes back to the session.
 
-- Issue creation always needs the user's approval first (the niwashi decomposition table
-  doubles as that approval when it lists the issues).
+- Issue creation always needs the user's approval first (in a parallel run, the task list
+  niwashi shows before any agent starts doubles as that approval when it lists the issues).
 - Branch, worktree, and the agent's name and label (in herdr or Rex) all share one name:
   `i<issue#>-<slug>`.
 - PR bodies carry `Closes #N` per task issue, so merging closes them. Default merge is squash.
@@ -172,7 +173,7 @@ edits and investigation do not need one.
   `gh pr merge` yourself only when told to.
 - Never pass `--delete-branch` to `gh pr merge` — it deletes the local branch too, and post-merge
   cleanup is scoped to the agent's location and the worktree by design.
-- Procedure detail (issue template, progress comments, integ vs per-task PRs, parent tracking
+- Procedure detail (issue template, progress comments, one PR per task, parent tracking
   issue, cleanup commands): the `issue-driven` skill. `niwashi` defers to it.
 
 ## Multi-Tool AI Collaboration

@@ -20,8 +20,8 @@ user's visibility into what is running.
 Issue creation always needs the user's approval first.
 
 - Solo task: present a 1-2 line draft (title + body) and wait for a yes, then create.
-- niwashi batch: the decomposition table gains an `issue` column; approving the table
-  approves creating all of them, plus one parent tracking issue (§4).
+- niwashi batch: the task list niwashi shows before any agent starts has an `issue` column;
+  approving it approves creating all of them, plus one parent tracking issue (§4).
 
 Create with `gh issue create` and parse the number from the returned URL:
 
@@ -48,8 +48,7 @@ branch, worktree, and the agent's name and label (in herdr or Rex) all take
 point straight at the issue.
 
 Agent names must match `[a-z][a-z0-9_-]{0,31}`, so keep slugs short. Collisions are handled per
-environment in `niwashi`'s `references/<env>.md`. The integration branch keeps its
-`integ-<slug>` name; it has no issue of its own.
+environment in `niwashi`'s `references/<env>.md`.
 
 Ordering is fixed: create issues first, then branches/worktrees. The name needs the number.
 
@@ -78,16 +77,15 @@ For a niwashi batch, create one parent issue whose body is a task list of the ch
 GitHub checks each item as that child issue closes, so the parent is a live status board.
 Close the parent manually once the batch has landed and cleanup is confirmed.
 
-## 5. Land via PR (two shapes; the user picks per batch, default: integ PR)
+## 5. Land via PR, one per task
 
-- integ PR (niwashi default): task branches meet in `integ-<slug>` as before; one PR
-  from `integ-<slug>` lists every task issue: `Closes #123 Closes #124`.
-- Per-task PRs (small batch, or the user asks to go one by one): one PR per task branch,
-  `Closes #123` each.
+Each task branch gets its own PR with `Closes #123`, based on the branch the work started from
+(normally the default branch), as in pstack's Autopilot-stack. Stack a PR on another task's
+branch only when it builds on that branch; its issue then closes manually (below). After one PR
+merges, rebase a remaining branch onto the new base and re-run its checks before its next push.
 
-Rules that apply to both:
-
-- PR creation and merge each need their own approval (AGENTS.md Hard Rules).
+- Pushing, PR creation, and merge each need their own approval (AGENTS.md Hard Rules). Pushing
+  and opening a PR in one command puts both in a single approval prompt.
 - Default merge: `gh pr merge --squash`, run only when the user tells you to. Otherwise the
   user merges on GitHub and reports it; verify with `gh pr view "$PR" --json state -q .state`
   == MERGED before proposing cleanup.

@@ -1,21 +1,24 @@
 ---
 name: niwashi
-description: Run independent tasks in parallel - one bonsai worktree and one agent per task, opened in herdr or Rex, plus an integration worktree where this session merges accepted branches and runs the tests before anything lands. This session decomposes, briefs, supervises, harvests, and integrates. Use when a request splits into tasks that touch disjoint files and should progress at the same time. Requires running inside herdr (HERDR_ENV=1) or Rex (REX_BLOCK set).
+description: Start the owners of a parallel run where the user can see them - one bonsai worktree and one agent per task, opened in herdr or Rex - then brief, supervise, and hand each branch back for verification and its own PR. The caller decides the split, the checks, and the PR shape - a pstack playbook through CLAUDE.md, or the user's request on a host without pstack. Use when the work splits into tasks that each land as their own PR, or when the user asks to run named tasks in parallel tabs. Requires running inside herdr (HERDR_ENV=1) or Rex (REX_BLOCK set).
 ---
 
 # niwashi
 
-Split a request into independent tasks, give each task a worktree and an agent, and supervise
-them from here. Accepted branches meet in an integration worktree first; the base branch moves
-only when the user says how.
+Give each task of a parallel run a worktree and an agent the user can watch, and supervise them
+from here. niwashi plays the part pstack's Claude Code adapter gives to `Agent` with
+`isolation: "worktree"`: the caller decides what runs and how it is checked; niwashi decides
+where it runs and how to reach it.
 
 | Layer | Owner |
 |---|---|
+| what runs in parallel, how each branch is verified, the PR shape | the caller: a pstack playbook (`CLAUDE.md` → pstack), or the user's request on a host without pstack |
 | worktree create / name / remove | bonsai |
 | where agents run: open, start, send, read, keys, status, close | herdr or Rex, through `references/<env>.md` |
-| decompose, brief, supervise, harvest, integrate, land | this session |
+| issues and PRs | the `issue-driven` skill |
+| list, brief, supervise, hand back, open PRs, ledger | this session |
 | the work inside one task, with commits on its own branch | the task agent |
-| accepting, conflicts, landing, teardown, answers to a blocked agent | the user |
+| approvals, conflicts, teardown, answers to a blocked agent | the user |
 
 ## Pick the environment
 
@@ -34,13 +37,16 @@ read, keys, status, close) to commands, lists the agent kinds that environment c
 and adds its own preflight. The tool's own CLI guide is the `herdr` skill or the `rex` skill.
 
 ## When to use
-- One request splits into 2-4 tasks whose file scopes do not overlap.
+- The caller split the work into 2-4 tasks that each land as their own PR, with file scopes
+  that do not overlap.
 - Each task is worth a whole agent: a few minutes of work or more.
 
 ## When not to use
+- Helpers whose result comes straight back to this session: a delegate, `arena`, `swarm`,
+  `interrogate`, a verifier. They stay on `Agent`.
 - Tasks touch the same files. Serialize them instead and say so.
 - Neither herdr nor Rex. Stop; there is no other path.
-- You are a niwashi child (task or integration agent). Nesting is not allowed.
+- You are a niwashi child. Nesting is not allowed.
 
 ## 1. Preflight
 
@@ -53,6 +59,11 @@ git status --porcelain        # must print nothing
 git check-ignore -q .tmp/niwashi/brief.md
 bonsai list
 BASE=$(git branch --show-current); [ -n "$BASE" ]
+PSTACK=no
+if [ -n "${CLAUDE_CODE_PLUGIN_DIRS:-}" ] &&
+  [ -f "$CLAUDE_CODE_PLUGIN_DIRS/skills/poteto-mode/SKILL.md" ]; then
+  PSTACK=yes
+fi
 ```
 
 Then run the preflight in `references/$ENV.md`.
@@ -62,46 +73,43 @@ Then run the preflight in `references/$ENV.md`.
 - Without `.bonsai.toml`, `bonsai list` still prints a table and only `bonsai add` fails. Ask
   before `bonsai init`: it writes `.bonsai.toml` and appends `.bonsai/` to `.gitignore`.
   `bonsai init --dry-run` writes too (bonsai 0.1.5), so do not use it to preview.
-- An empty `$BASE` is a detached HEAD: there is no branch to land on.
+- An empty `$BASE` is a detached HEAD: there is no branch for the PRs to target.
 - Task agents commit on their branches, so the brief and the report must never be tracked. If
   `.tmp/` is not ignored here, stop and ask the user to ignore it (globally or in this
   repository) before going on.
+- `$PSTACK` only picks the default agent kind in step 2. The table shows the kind, so nothing
+  switches without the user seeing it.
 
-## 2. Decompose and get approval
+## 2. List the tasks and get approval
 
-Split the request into tasks with disjoint file scopes. Run at most 3 at once unless the user
-agrees to more; each agent is a full session against a quota. Present this table and wait:
+Copy the caller's split into this table, present it, and wait. Do not re-split the work here.
 
-| task | issue | branch | file scope | shared boundary | agent | review |
-|---|---|---|---|---|---|---|
-| … | title draft | i<#>-<slug> | paths | types, signatures, config keys shared with another task, or none | claude | no |
+| task | issue | branch | file scope | agent |
+|---|---|---|---|---|
+| … | title draft | i<#>-<slug> | paths | poteto |
 
-- shared boundary: whatever two tasks must agree on - a function's name and arguments, a type,
-  a config key. Disjoint files do not prevent a mismatch here. Each brief copies its row
-  verbatim. When the boundary is too large to settle in words, propose a first task that only
-  adds it, and start the rest after it is merged into the integration branch.
-- agent: `claude` unless the user names another kind for that row. It must be a kind
-  `references/$ENV.md` lists. Otherwise stop and ask; never substitute another agent.
-- review: `no` by default. Propose `yes` for large or risky tasks; harvest then runs
-  `/code-review` on that branch.
-- Integration line: branch `integ-<slug>`, worktree `.bonsai/integ-<slug>`, no agent. It is
-  part of the same approval.
+- agent: `poteto` when `$PSTACK` is `yes`, `claude` otherwise, unless the user names another
+  kind for that row. `poteto` is Claude Code running pstack's poteto-mode inside the task; it
+  starts as the `claude` kind and differs only in its brief and its launch line (step 5). Any
+  other kind must be one `references/$ENV.md` lists. A `poteto` row with `$PSTACK` `no`, or a
+  kind the environment does not list, stops the run: ask, and never substitute another agent.
+- Run at most 3 at once unless the user agrees to more; each agent is a full session against a
+  quota.
 
 Approving the table approves two things: creating the issues, one per task plus a parent
 tracking issue (the `issue-driven` skill owns everything issue- and PR-shaped); and creating
 the worktrees and opening them. Task agents commit on their own branches without asking, as
-AGENTS.md allows. Approving the table does not approve merging into the integration branch,
-pushing, or opening PRs.
+AGENTS.md allows. Approving the table does not approve pushing or opening PRs.
 
 The branch name is also the agent's name and its label in the environment: `i<issue#>-<slug>`,
 within `[a-z][a-z0-9_-]{0,31}`. Issues come first, because the name needs the number.
 
 ## 3. Create the worktrees
 
-For every row, then the integration line:
+For every row:
 
 ```bash
-BRANCH=i123-docs-readme          # or integ-<slug>
+BRANCH=i123-docs-readme
 bonsai add -c "$BRANCH" --base "$BASE"
 WT=$(command bonsai cd "$BRANCH")
 [ -d "$WT/.git" ] || [ -f "$WT/.git" ]
@@ -115,11 +123,9 @@ returns an empty string.
 
 Follow `references/$ENV.md`:
 
-1. Open the integration worktree. It gets a plain shell and no agent; the user can look around
-   in it, and you merge into it from here.
-2. For each task: open its worktree, start the agent named `$BRANCH` with the approved kind,
-   then wait with `status --registered`.
-3. Before any brief, every task agent must be idle: run `status --wait --timeout 60` on them.
+1. For each task: open its worktree, start the agent named `$BRANCH` with the approved kind
+   (`claude` for a `poteto` row), then wait with `status --registered`.
+2. Before any brief, every task agent must be idle: run `status --wait --timeout 60` on them.
    On exit 3, hand the prompt to the user as in step 6 and wait again after they answer.
    Never send a line to a blocked agent; it would be typed into the dialog, and its Enter
    would pick whichever option is selected.
@@ -135,17 +141,24 @@ mkdir -p "$WT/.tmp/niwashi"
 # write "$WT/.tmp/niwashi/brief.md" from the template below
 ```
 
-```
-Read .tmp/niwashi/brief.md and follow it.
-```
+| kind | line |
+|---|---|
+| `poteto` | `/pstack:poteto-mode Read .tmp/niwashi/brief.md and follow it.` |
+| any other | `Read .tmp/niwashi/brief.md and follow it.` |
 
 The terminal carries only that line. A newline inside sent text reaches the agent's TUI as a
 submit, and a long brief would arrive in pieces. The preflight confirmed that `.tmp/` is
 ignored, so neither the brief nor the report gets committed.
 
-Brief template:
+A `poteto` line is a slash command, because pstack's rules load only from one. It runs the
+playbook poteto-mode picks for the brief, and the brief's first line and its Rules section are
+what keep that playbook inside the task.
+
+Brief template. Lines marked `poteto only` go in only for that kind; drop the marker.
 
 ```markdown
+Read <$CLAUDE_CODE_PLUGIN_DIRS>/skills/poteto-mode/worker.md before anything else.   (poteto only, with the absolute path)
+
 # Brief: <task, one line>
 
 - Branch: <branch>, already checked out in this worktree. Stay in it.
@@ -160,7 +173,8 @@ Brief template:
 - Out of scope: everything else. Other agents own the rest of the repository.
 
 ## Shared boundary
-<the row from the approved table, verbatim, or "none">
+<what this task must agree on with another one (a function's name and arguments, a type, a
+config key), copied verbatim from the caller's split, or "none">
 
 ## Done when
 <observable condition, e.g. `just test` passes>
@@ -168,10 +182,21 @@ Brief template:
 ## Tests to write first
 <the test list for the tdd skill, or "none: no behavior change">
 
+## From the contract
+<the parts of `.tmp/<slug>-contract.md` this task needs (fixed approach, stop conditions),
+copied verbatim, or "no contract">
+
 ## Background
 <context the agent cannot get from the repository>
 
 ## Rules
+- This brief overrides worker.md and the playbooks in so many words: do not run the Opening a
+  PR playbook, do not open a pull request, do not push, and when a requirement is unclear, the
+  approach would change, or the done condition would need to change, stop and write the
+  question in the report instead of choosing.   (poteto only)
+- Do not start niwashi: you are a niwashi child.
+- Do not rename the session, tab, workspace, or pane you run in, whatever a session-start
+  hook asks. The parent finds you by those labels.
 - Commit on this branch as you go. Keep structural and behavioral changes in separate commits
   (tidy-first), with Angular prefixes. Do not push, merge, or open pull requests.
 - Do not edit files outside the scope. If the task needs one, stop and say so in the report.
@@ -188,6 +213,9 @@ Brief template:
 <what the parent should check, or "none">
 ```
 
+The contract lives in the caller's `.tmp/`, which no worktree can see; copying the needed part
+into the brief is the only way it reaches the agent.
+
 ## 6. Supervise in the background
 
 Start the wait with Bash `run_in_background`, task agents only:
@@ -200,7 +228,7 @@ STATUS=~/.claude/skills/niwashi/scripts/$ENV-status.sh
 You are notified when it exits. Until then, keep talking with the user as usual. Act on the
 exit code, then start the wait again unless everyone has settled:
 
-- `0`: everyone settled. Harvest.
+- `0`: everyone settled. Hand back.
 - `3`: someone needs a human (blocked, or error on Rex). Read that agent's screen (op `read`)
   and tell the user where it is (the location from the ledger) and what it asks. The user
   answers there directly. Send an answer yourself (op `keys` or `send`) only when the user asks
@@ -209,7 +237,7 @@ exit code, then start the wait again unless everyone has settled:
   wait again.
 - `1`: the script or the environment failed. Report the output and stop.
 
-## 7. Harvest
+## 7. Hand back
 
 Per task, in ledger order:
 
@@ -220,101 +248,52 @@ git -C "$WT" log --oneline "$BASE"..HEAD
 git -C "$WT" diff --stat "$BASE"...HEAD
 ```
 
-- Run the repository's test command inside the worktree.
-- Read the diff; a settled agent is not a correct agent.
-- Check the commit split: no commit mixes a structural change with a behavioral one.
-- If the row says `review: yes`, run `/code-review` with the branch as its target.
+Then verify the branch the way the caller says:
 
-Report per task: what changed, what passed, what the agent flagged.
+- From a pstack playbook: its verification (`CLAUDE.md` → pstack). Verifiers that wrote none of
+  the code re-run the brief's done condition, audit the diff and the commit split, and return
+  VERIFIED, NOT VERIFIED, or INCONCLUSIVE. Only a VERIFIED branch goes on to step 9.
+- From the user's request on a host without pstack: run the repository's checks inside the
+  worktree, read the diff, and check that no commit mixes a structural change with a behavioral
+  one (AGENTS.md Hard Rules).
 
-## 8. Accept, rework, or abandon
+Report per task: what changed, what the checks showed, what the agent flagged.
 
-Decide per task.
+## 8. Rework or abandon
 
-- Accept: step 9.
-- Abandon: say so and leave everything standing. Teardown still needs its own yes.
 - Rework: append a `## Rework <n>` section to the end of the brief, saying what to fix and the
   done condition, then send:
   ```
   Read .tmp/niwashi/brief.md again, follow its last Rework section, and rewrite .tmp/niwashi/report.md.
   ```
-  Go back to step 6.
-
-You may send rework twice per task on your own judgment; a branch taken back out of the
-integration branch (step 9) counts too. For a third, stop and show the user the report and the
-diff summary. The user picks: continue, rewrite the brief, or abandon.
+  Go back to step 6. How many rounds to allow is the caller's call.
+- Abandon: say so and leave everything standing. Teardown still needs its own yes.
 
 If `status` says `missing`, the agent exited and its name went with it. Start it again in the
 same location (op `start`, then `status --registered`). It has lost its conversation, which is
-why the brief lives in a file: send the same one line.
+why the brief lives in a file: send the same line as in step 5.
 
-## 9. Integrate
+## 9. Open the PRs
 
-You run the merges and the tests yourself, in the integration worktree, one branch at a time
-in ledger order. That is how you know which branch broke the build: two branches that pass
-alone can still break together.
+One PR per task, as the `issue-driven` skill says: based on `$BASE`, with `Closes #N`. Stack a
+PR on another task's branch only when it builds on that branch.
 
-```bash
-INTEG=$(command bonsai cd "integ-$SLUG")
-[ -d "$INTEG/.git" ] || [ -f "$INTEG/.git" ]
-```
-
-Per accepted task:
-
-1. Ask the user once to merge `<branch>` into `integ-<slug>`.
-2. Merge and test:
-   ```bash
-   git -C "$INTEG" merge --no-ff "$BRANCH"
-   # then run the test command inside "$INTEG"
-   ```
-3. Branch on the outcome.
-
-Passed: next task.
-
-Conflict: `git -C "$INTEG" merge --abort`, then ask the user which way to go. Do not resolve it
-yourself.
-- Send back (default): rework the task (step 8) with "merge integ-<slug> into this branch and
-  resolve the conflicts in <files>".
-- Resolve in the integration worktree: with the user's yes, start an agent in the integration
-  location (op `start`), write `$INTEG/.tmp/niwashi/brief.md` asking it to redo the merge and
-  resolve <files>, and send the one line. That yes also covers its commits on `integ-<slug>`.
-  Read `git -C "$INTEG" log` and the diff before the next merge.
-
-Tests fail, bug inside the branch: undo the merge right away, before any other merge, so
-`HEAD~1` is the state before it. Then rework the task.
-```bash
-git -C "$INTEG" reset --hard HEAD~1
-```
-
-Tests fail, interaction between branches: the fix belongs to no task branch. Ask the user
-whether to start an agent in the integration location for it, as for a conflict. Its commits
-on `integ-<slug>` are covered by that yes; read them before going on.
-
-## 10. Land
-
-When every accepted task is in and the tests pass in the integration worktree, report and stop:
+Before asking, list the branch's commits and the checks left to CI (AGENTS.md Hard Rules). Push
+and open the PR in one command, so a single approval prompt shows both:
 
 ```bash
-git -C "$INTEG" diff --stat "$BASE...integ-$SLUG"
-git -C "$INTEG" log --format=%s "$BASE..integ-$SLUG"
+git -C "$WT" push -u origin "$BRANCH" &&
+  (cd "$WT" && gh pr create --base "$BASE" --title "<type(scope): subject>" --body-file <body>)
 ```
 
-Give the user the diff stat, the test result, and any commits made in the integration
-worktree. Then ask how to land. The default is one pull request from `integ-<slug>` whose body
-has `Closes #N` for every child issue (`issue-driven` skill). Pushing and opening the PR each
-need their own approval.
+Then stop and hand the PRs to the user; the user merges. After one merges, a remaining branch
+may need a rebase onto the new base and a re-run of its checks before its next push, which needs
+its own approval.
 
-Merge method for that PR: if the commit subjects include both `refactor` and any of `feat`,
-`fix`, or `perf`, use a merge commit so the split survives on the base branch. Otherwise
-squash.
-
-A local merge into `$BASE` is the other shape the user may ask for. Nothing then closes the
-issues on GitHub; close them right after and say so.
-
-## 11. Tear down only when the user says so
+## 10. Tear down only when the user says so
 
 Nothing is closed or removed until the user says so in the message just before it. Approval to
-merge, push, or land is not approval to tear down, and approval for one branch is not approval
+push or open a PR is not approval to tear down, and approval for one branch is not approval
 for the next. For PR-landed branches the trigger is the `issue-driven` skill's: the user merges,
 you verify `MERGED`, then you propose cleanup with its exact scope.
 
@@ -326,21 +305,22 @@ through herdr or Rex. A merged branch whose worktree still stands is a normal en
 ## Ledger
 
 Write `.tmp/niwashi/ledger.md` in this checkout when the worktrees are created, and update it
-after briefing, harvest, each merge, and any teardown:
+after briefing, hand-back, each PR, and any teardown:
 
 ```
 | task | issue | pr | branch | worktree | env | location | agent | status | reworks | teardown |
 ```
 
-The integration worktree gets a row with `integration` in the task column. `teardown` records
-what was actually run: never write `closed` for something left standing. After an interruption,
-rebuild state from this file, the environment's own listing (`references/$ENV.md`), and
-`gh issue view` / `gh pr view`, never from ids or numbers remembered earlier in the session.
+`teardown` records what was actually run: never write `closed` for something left standing.
+After an interruption, rebuild state from this file, the environment's own listing
+(`references/$ENV.md`), and `gh issue view` / `gh pr view`, never from ids or numbers
+remembered earlier in the session.
 
 ## Notes
 
 - Child agents load the shared `AGENTS.md` themselves, so TDD and tidy-first already apply.
-- Children never run this skill. The integration agent, when there is one, is a child too.
+- Children never run this skill. A `poteto` child may still start `Agent` subagents inside its
+  own task; those are its helpers, not niwashi children.
 - A worktree is a separate checkout. Only what you write into its `.tmp/niwashi/` reaches the
   agent.
 - The first agent started in a fresh worktree asks the user to trust the folder. It shows up
