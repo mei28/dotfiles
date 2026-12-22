@@ -28,6 +28,13 @@ Antigravity, and opencode). Only Claude-Code-specific rules belong here.
   session (the Feature delegate, `arena`, `swarm`, `interrogate`) stay on `Agent`. A niwashi
   child never does this.
 
+## Git
+- Pass a commit message as a file: write it with Write in the scratchpad, then run
+  `git commit -F <file>`. Do the same for other text that mentions a push or a PR, such as a
+  niwashi brief or a PR body (`gh pr create --body-file <file>`). `publish-gate.py` reads a
+  heredoc body as shell words, so that text inside the Bash command raises the push prompt on
+  a command that publishes nothing.
+
 ## Artifacts
 - Never create or publish an Artifact unless the user explicitly asks for one in the current
   request: they name an artifact, or ask for a claude.ai page or link. This overrides any

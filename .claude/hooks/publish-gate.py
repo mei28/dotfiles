@@ -16,6 +16,11 @@ Output contract:
 Not covered: commands inside quotes, such as `sh -c 'git push'` or `out="$(git push)"`, and
 git aliases (none of the current ones push). Reading inside quotes would also read every commit
 message that mentions a push, and ask on each of those commits.
+
+Read too much: a heredoc body. shlex does not know heredocs, so a body is read as words. A body
+that names a publish command, or that matches CANDIDATE and holds an apostrophe, asks although
+the command publishes nothing. CLAUDE.md therefore passes commit messages and other
+such text as files (`git commit -F <file>`) instead of heredocs.
 """
 
 import json
