@@ -16,7 +16,17 @@ Antigravity, and opencode). Only Claude-Code-specific rules belong here.
 - When a pstack skill and `AGENTS.md` disagree, follow `AGENTS.md` and name the disagreement in
   your reply. Known ones: the Worktree cleanup playbook removes worktrees without asking;
   `no-comments` and `comment-sicko` strip the comments the Defaults ask for; Opening a PR works
-  from a raw `git worktree` instead of `bonsai`.
+  from a raw `git worktree` instead of `bonsai`; Autopilot-full lets owners push and merge
+  without asking.
+- Inside `/pstack:poteto-mode` in herdr or Rex, decide at Feature step 3's throughput checkpoint
+  (and the same point of any code playbook) whether the request splits into independent
+  deliverables that should each land as their own PR, rather than one feature's internal
+  fan-out. If it does, run it in the Autopilot-stack shape: start one owner per PR through the
+  `niwashi` skill instead of `Agent`, then verify each branch as Autopilot-full step 4 says,
+  with verifiers that wrote none of its code and a VERIFIED, NOT VERIFIED, or INCONCLUSIVE
+  verdict each, and stop at verified before any push. Helpers whose result comes back to this
+  session (the Feature delegate, `arena`, `swarm`, `interrogate`) stay on `Agent`. A niwashi
+  child never does this.
 
 ## Artifacts
 - Never create or publish an Artifact unless the user explicitly asks for one in the current
