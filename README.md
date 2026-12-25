@@ -328,7 +328,7 @@ skills は 6 系統:
 
 - 委譲 (明示指示時のみ): `codex-implement`, `codex-review`, `antigravity-implement`, `antigravity-review`, `handoff`
 - 開発規律: `tdd`, `tidy-first`, `commit`, `grill-me` (要件を1問ずつ詰める尋問。決定と契約を `.tmp/` に書く。上流は mattpocock/skills)
-- 文章: `tech-writing`, `japanese-tech-writing`, `kenq` (研究と論文の長い対話で、claim・前の決定・気をつけることを忘れないための一覧と記録)
+- 文章: `tech-writing`, `japanese-tech-writing`, `kenq` (研究のテーマ出しから論文・発表までの決まりと、長い対話で claim や前の決定を忘れないための一覧)
 - 並行作業: `niwashi` (並列の作業の owner を herdr か Rex のタブで動かす。分け方と確かめ方は pstack が決める), `herdr`, `rex` (Rex 公式のスタブ。本文は Rex 本体が出す)
 - ツール固有: `marimo-notebook` (marimo ノートブックの記法とハマりどころ。上流は marimo-team/skills)
 - Kaggle: `kaggle-onboard`, `kaggle-validation`, `kaggle-experiment`, `kaggle-submit`, `kaggle-retro` (手順と判断。コマンドは waggle (テンプレート repo) の justfile)
