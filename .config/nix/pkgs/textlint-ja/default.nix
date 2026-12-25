@@ -14,10 +14,10 @@
 }:
 buildNpmPackage {
   pname = "textlint-ja";
-  version = "15.8.0";
+  version = "16.2.1";
 
   src = ./.;
-  npmDepsHash = "sha256-Qd5q+a6DVZ3m03KoV9eMdNRiNVBAEw/gkxlw6c5650A=";
+  npmDepsHash = "sha256-UkW0xf96ekvg06lCe9KtBimcPa+penaQ5VfCs64MFvM=";
   nodejs = nodejs_24;
 
   dontNpmBuild = true;

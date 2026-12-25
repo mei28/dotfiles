@@ -11,25 +11,25 @@
   autoPatchelfHook,
 }:
 let
-  version = "0.4.3";
+  version = "0.5.0";
   baseUrl = "https://github.com/nwiizo/suiko/releases/download/v${version}";
 
   sources = {
     "aarch64-darwin" = {
       target = "aarch64-apple-darwin";
-      hash = "sha256-YVrqbPfIeUo3OIzINAVP6m4ZgRqLP4uS0iMORVN0rro=";
+      hash = "sha256-f/2lVNMXkkvOYcN8JxLwKBdiQD+iIWpwbbwbIEewUU4=";
     };
     "x86_64-darwin" = {
       target = "x86_64-apple-darwin";
-      hash = "sha256-TXfzik+6TLc5wuZP8pK1khMBknCdKHw8/MGWLVDS5ZY=";
+      hash = "sha256-n/TyLhyZJpCC6GgFwAJKzHTLdLfZYdR3BFgbpVbW4p0=";
     };
     "x86_64-linux" = {
       target = "x86_64-unknown-linux-gnu";
-      hash = "sha256-ugofkWW9nHkqP9lmLtC+pLZUgR0GS5iIIuxnUyjjHys=";
+      hash = "sha256-ApyOVNrXcYbDR98Iz4Qkd6waZSc+r9EJLq+4J+zOgco=";
     };
     "aarch64-linux" = {
       target = "aarch64-unknown-linux-gnu";
-      hash = "sha256-k9P1KL/hAQllS5TwKvupIvaURsribdZSyuXSfDdDtLA=";
+      hash = "sha256-uxa8umCZCymi60pirO9uegLZtOY6Aj0P0gfFH4dZWAg=";
     };
   };
 

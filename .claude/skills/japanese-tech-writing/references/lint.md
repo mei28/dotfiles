@@ -10,15 +10,15 @@ textlint と suiko で日本語の原稿を検査し、指摘を一つずつ「�
 
 | ツール | 版 | 由来 | 用途 |
 |---|---|---|---|
-| `suiko` | 0.4.3 | `.config/nix/pkgs/suiko.nix`（GitHub release のビルド済みバイナリ） | 翻訳調、反復、文長、文書構造、読解負荷、言い換えによる意味の変化 |
-| `textlint` | 15.8.0 | `.config/nix/pkgs/textlint-ja/`（`buildNpmPackage`。下の 2 プリセットを同梱し、`--rules-base-directory` を焼き込んだ wrapper） | 2 プリセットの実行系 |
+| `suiko` | 0.5.0 | `.config/nix/pkgs/suiko.nix`（GitHub release のビルド済みバイナリ） | 翻訳調、反復、文長、文書構造、読解負荷、言い換えによる意味の変化 |
+| `textlint` | 16.2.1 | `.config/nix/pkgs/textlint-ja/`（`buildNpmPackage`。下の 2 プリセットを同梱し、`--rules-base-directory` を焼き込んだ wrapper） | 2 プリセットの実行系 |
 | `textlint-rule-preset-ai-words-ja` | 1.2.1 | 同上 | AI 以後に増えた語 55 語、短い主題の読点 |
-| `@textlint-ja/textlint-rule-preset-ai-writing` | 1.7.0 | 同上 | 太字ラベル付き箇条書き、誇張語、強調の型、コロン接続、技術文書の言い回し |
+| `@textlint-ja/textlint-rule-preset-ai-writing` | 1.7.2 | 同上 | 太字ラベル付き箇条書き、誇張語、強調の型、コロン接続、技術文書の言い回し |
 | `pandoc` | nixpkgs | `pkgs.pandoc` | `.tex` を Markdown に変換する |
 
 nix の `textlint` は同梱の 2 プリセット専用で、他のルールは解決しない。版を上げるときは、suiko は `suiko.nix` の `version` と 4 つの hash（release の `.sha256` を `nix hash convert --hash-algo sha256 --to sri` で変換）、textlint は `package.json` を直して `npm install --package-lock-only --ignore-scripts` でロックを作り直し、`nix run nixpkgs#prefetch-npm-deps -- package-lock.json` で `npmDepsHash` を差し替える。`nix build .#suiko` と `nix build .#textlint-ja` で単体確認できる。
 
-nix を使えない環境では手動で入れる。textlint はプリセットを設定ファイルの位置からは解決しないので、3 パッケージを同じ prefix に入れる（`npm i -g textlint@15.8.0 textlint-rule-preset-ai-words-ja@1.2.1 @textlint-ja/textlint-rule-preset-ai-writing@1.7.0`）。suiko は `cargo install suiko --locked`（Rust 1.97 以上）かビルド済みバイナリ。二重に入れない。PATH では `~/.cargo/bin` と `~/.npm-global/bin` が `~/.nix-profile/bin` より先に来るので、手動導入分が残っていると nix 側は使われない。
+nix を使えない環境では手動で入れる。textlint はプリセットを設定ファイルの位置からは解決しないので、3 パッケージを同じ prefix に入れる（`npm i -g textlint@16.2.1 textlint-rule-preset-ai-words-ja@1.2.1 @textlint-ja/textlint-rule-preset-ai-writing@1.7.2`）。suiko は `cargo install suiko --locked`（Rust 1.97 以上）かビルド済みバイナリ。二重に入れない。PATH では `~/.cargo/bin` と `~/.npm-global/bin` が `~/.nix-profile/bin` より先に来るので、手動導入分が残っていると nix 側は使われない。
 
 ## いつ実行するか
 
@@ -45,6 +45,11 @@ suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く�
 
 0.4 系の suiko は、かつて `--experimental` を付けないと出なかった規則も、オプションなしで出す。`--json` の出力では、指摘ごとに `family`（規則の系統で、文書全体の傾向を示す指摘は `profile`）と `confidence`（high / medium / low）が付く。先に直すとよい上位の指摘は、`--json` では `first_fixes` に、テキストの出力では「まず直す候補」に出る（0.4.2 から）。`antithesis_repetition` は文書全体の件数をまとめた一件になり、箇所ごとの「〜ではなく〜」は `negated_contrast` として出る。
 
+0.4.4 で、確度が low の規則が増えた。
+`negation_repetition`（打ち消しで終わる文の多さ）、`dash_insertion` と `dash_list_ending`（ダッシュ）、`copy_comma_noun`（読点と短い名詞で止める文）は、本スキルの規範と同じ向きである。
+`bare_verb_chain`（主語も目的語もない動詞の列）と `stock_expression`（「多岐にわたる」「が求められている」）は、誰が何をするのか、何が多岐にわたるのかを書けるかで判断する。
+`trailing_colon`（行末のコロン）は textlint の `no-ai-colon-continuation` と重なる。
+
 両ツールが同じ箇所を指すことがある。一件として扱い、同じ修正を二度当てない。重なる組み合わせは、suiko の `bullet_bold_label` / `hype_expression` と textlint の `no-ai-list-formatting` / `no-ai-hype-expressions`、suiko の `translationese` と textlint の `ai-tech-writing-guideline`（「〜することができる」）、suiko の `short_topic_comma` / `short_subject_comma` と textlint の `no-short-topic-comma`。`short_object_comma`（短い目的語の後の読点）と、0.4.3 で文の途中の読点まで調べるようになった読点の規則は、本スキルの読点の規範（`sentence.md` の「読点」）と同じ向きで、その規範に照らして判断する。
 
 定義の箇条書き `**用語**：説明` は本スキルの整形規範が指示する形だが、textlint の `no-ai-list-formatting` はこれを太字ラベルとして指す。「残す/規範上の指示」で記録する。
@@ -53,7 +58,7 @@ suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く�
 
 ## 指摘の振り分け
 
-0.4.3 の `confidence` を、直すかどうかの最初の目安にする。
+suiko の `confidence` を、直すかどうかの最初の目安にする。
 
 - 指摘が木下か本多の規則とぶつかるときは、二冊を採って「残す/規範上の指示」とする（`../SKILL.md` の「優先順位」）。
 - high と medium の指摘は、その `family` の残す条件（`ai-syntax.md` と `ai-vocabulary.md` の各行、`ai-vocabulary.md` の「空句になりやすい言い回し」）に当たらない限り直す。
@@ -125,7 +130,7 @@ lint の収束は、推敲を終える条件（`revision.md` の「終える条�
 
 ## 信号の信頼度
 
-指摘の重みは、0.4.3 が指摘ごとに付ける `confidence` と `family` で判断する（上の「指摘の振り分け」）。
+指摘の重みは、suiko が指摘ごとに付ける `confidence` と `family` で判断する（上の「指摘の振り分け」）。
 
 suiko の既定の規則はそのまま使う。自分で規則を書き足すことはしない（2026-10-21 の決定）。規則を外すのは、実際の文章で誤って当たるのを確かめたときだけで、外すときは `.suiko.toml` に理由を書く。いま外しているのは次の四つである。
 
@@ -165,14 +170,14 @@ suiko lint --config ~/.claude/skills/japanese-tech-writing/.suiko.toml --json --
 
 取り込んだ元と、その時点の版。上流が更新されたら、右の欄のファイルに反映する。
 
-| 元 | URL | 取り込んだもの（2026-09-19 に取り込み、2026-12-08 に追随） | 更新時に見直す先 |
+| 元 | URL | 取り込んだもの（2026-09-19 に取り込み、2026-12-25 に追随） | 更新時に見直す先 |
 |---|---|---|---|
-| nwiizo/suiko | https://github.com/nwiizo/suiko （crates.io: https://crates.io/crates/suiko ） | CLI 0.4.3（nix、GitHub release）。`skills/suiko/references/` の translationese.md、forbidden-patterns.md（いまの題は「定型表現を読み直すときの判断」）、revision-guide.md、readability-antipatterns.md。CHANGELOG は https://github.com/nwiizo/suiko/blob/main/CHANGELOG.md | 新しい検出カテゴリは `ai-syntax.md` の表と `.suiko.toml` の `disabled_rules`。版は `.config/nix/pkgs/suiko.nix`。重みの扱いは本ファイルの「指摘の振り分け」 |
+| nwiizo/suiko | https://github.com/nwiizo/suiko （crates.io: https://crates.io/crates/suiko ） | CLI 0.5.0（nix、GitHub release）。`skills/suiko/references/` の translationese.md、forbidden-patterns.md（いまの題は「定型表現を読み直すときの判断」）、revision-guide.md、readability-antipatterns.md。CHANGELOG は https://github.com/nwiizo/suiko/blob/main/CHANGELOG.md | 新しい検出カテゴリは `ai-syntax.md` の表と `.suiko.toml` の `disabled_rules`。版は `.config/nix/pkgs/suiko.nix`。重みの扱いは本ファイルの「指摘の振り分け」 |
 | nwiizo/suiko-eval | https://github.com/nwiizo/suiko-eval | `eval/technical-wording.md` と `eval/calibration.md`（もとは nwiizo/suiko にあった） | 本ファイルの「信号の信頼度」の記録と、`ai-vocabulary.md` の技術比喩の行 |
 | coji/natural-japanese | https://github.com/coji/natural-japanese | suiko の元。references は同一。判断台帳とスイープ改稿の罠は `skills/natural-japanese/references/revision-guide.md` | 本ファイルの「判断台帳」「一律に直さない」 |
 | p1ass/textlint-rule-preset-ai-words-ja | https://github.com/p1ass/textlint-rule-preset-ai-words-ja （npm: https://www.npmjs.com/package/textlint-rule-preset-ai-words-ja ） | 1.2.1。辞書 55 語（README の「検出する単語」表、`src/dictionary.ts`）、`no-short-topic-comma` | 語の追加・削除は `ai-vocabulary.md` の表。`.textlintrc.json` のオプション。版は `.config/nix/pkgs/textlint-ja/package.json` |
-| textlint-ja/textlint-rule-preset-ai-writing | https://github.com/textlint-ja/textlint-rule-preset-ai-writing （npm: https://www.npmjs.com/package/@textlint-ja/textlint-rule-preset-ai-writing ） | 1.7.0。5 ルール（no-ai-list-formatting、no-ai-hype-expressions、no-ai-emphasis-patterns、no-ai-colon-continuation、ai-tech-writing-guideline） | ルールの追加は `.textlintrc.json`（severity を warning で明記する）。版は `.config/nix/pkgs/textlint-ja/package.json` |
-| textlint | https://github.com/textlint/textlint | 15.8.0。`--config`、`--format unix`、`--rules-base-directory` の挙動 | 本ファイルの「必要なツール」の版 |
+| textlint-ja/textlint-rule-preset-ai-writing | https://github.com/textlint-ja/textlint-rule-preset-ai-writing （npm: https://www.npmjs.com/package/@textlint-ja/textlint-rule-preset-ai-writing ） | 1.7.2。5 ルール（no-ai-list-formatting、no-ai-hype-expressions、no-ai-emphasis-patterns、no-ai-colon-continuation、ai-tech-writing-guideline） | ルールの追加は `.textlintrc.json`（severity を warning で明記する）。版は `.config/nix/pkgs/textlint-ja/package.json` |
+| textlint | https://github.com/textlint/textlint | 16.2.1。`--config`、`--format unix`、`--rules-base-directory` の挙動 | 本ファイルの「必要なツール」の版 |
 | Qiita 7 万記事の前後比較（nyosegawa） | https://nyosegawa.com/posts/qiita-writing-before-after-ai/ | 語彙の増加倍率、文書の形の変化（本ファイルの「根拠」） | 数値は「根拠」節、語の一覧は `ai-vocabulary.md` |
 
 `SKILL.md` の規範の元になった k16shikano の gist は、取り込んだ版とあわせて `SKILL.md` の「出典」に載せている。MIT の表示は `third-party-notices.md` にある。
