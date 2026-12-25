@@ -21,9 +21,7 @@ Below, "the `x` skill" means exactly this. Each skill's `description` states its
 - Always respond to me in Japanese, whatever language you thought in. No exceptions.
 - Code, comments, commit messages, and PR bodies are English. Japanese is acceptable for
   domain-specific terms in comments.
-- Japanese prose written for humans follows the `japanese-tech-writing` skill. Add the
-  `cognitive-rhythm-writing` skill for anything meant to be read straight through, and to
-  diagnose drafts that are accurate but flat.
+- Japanese prose written for humans follows the `japanese-tech-writing` skill.
 
 ## Hard Rules
 

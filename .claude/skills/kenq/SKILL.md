@@ -83,7 +83,6 @@ AI は文章をそれらしく整えるのは得意だが、元の論理やス�
 
 - 日本語原稿の文と段落: `../japanese-tech-writing/SKILL.md`
 - 英語原稿の文と段落: `../tech-writing/SKILL.md`
-- 通して読ませたい章（学位論文の序論など）: `../cognitive-rhythm-writing/SKILL.md`
 
 `references/prose.md` はこれらと重複しない。論文に固有の差分だけを持つ。
 
