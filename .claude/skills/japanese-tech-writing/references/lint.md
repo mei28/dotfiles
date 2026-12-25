@@ -41,7 +41,7 @@ nix を使えない環境では手動で入れる。textlint はプリセット�
 
 textlint は `path:line:col: message [Warning/ruleId]` の一行形式で出る。ruleId は `ai-words-ja/no-ai-words`、`ai-words-ja/no-short-topic-comma`、`@textlint-ja/ai-writing/<rule>` のいずれか。`.textlintrc.json` では全ルールを severity `warning` にしてあるが、`ai-tech-writing-guideline` はこの指定を無視して `[Error/ruleId]` で出す。Warning と Error は重みの違いではない。textlint は Error の指摘があると exit 1 を返し、ルールが一つも読み込めないときも同じ exit 1 を返す。そこで `lint.sh` は `--output-file` で結果を一時ファイルに書かせる。このとき textlint は指摘があっても exit 0 を返すので、0 以外はすべて実行エラーとして止める。
 
-suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く該当箇所と説明、最後に読解負荷のブロックを出す。読解負荷（長い一文、読点のない長文、漢字の連続、二重否定、「の」の連鎖、長い連体修飾節）は AI 臭とは別の観点で、既存の規範「読み手の負荷の管理」に従って直す。
+suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く該当箇所と説明、最後に読解負荷のブロックを出す。読解負荷（長い一文、読点のない長文、漢字の連続、二重否定、「の」の連鎖、長い連体修飾節）は AI 臭とは別の観点で、既存の規範「文の内側」に従って直す。
 
 0.4 系の suiko は、かつて `--experimental` を付けないと出なかった規則も、オプションなしで出す。`--json` の出力では、指摘ごとに `family`（規則の系統で、文書全体の傾向を示す指摘は `profile`）と `confidence`（high / medium / low）が付く。先に直すとよい上位の指摘は、`--json` では `first_fixes` に、テキストの出力では「まず直す候補」に出る（0.4.2 から）。`antithesis_repetition` は文書全体の件数をまとめた一件になり、箇所ごとの「〜ではなく〜」は `negated_contrast` として出る。
 
@@ -55,7 +55,7 @@ suiko は件数、カテゴリ別の内訳、`[warn] L12 (category)` に続く�
 
 0.4.3 の `confidence` を、直すかどうかの最初の目安にする。
 
-- high と medium の指摘は、その `family` の残す条件（`ai-syntax.md` と `ai-vocabulary.md` の各行、`SKILL.md` の「LLM っぽい表現の禁止」）に当たらない限り直す。
+- high と medium の指摘は、その `family` の残す条件（`ai-syntax.md` と `ai-vocabulary.md` の各行、`ai-vocabulary.md` の「空句になりやすい言い回し」）に当たらない限り直す。
 - low の指摘と、`family` が `profile` の指摘（文書全体の傾向）は、該当する行を読んでから決める。残すなら理由を台帳に書く。
 
 どの段でも、直す割合に目標を置かない。

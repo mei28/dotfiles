@@ -46,30 +46,30 @@ imos（今城健太郎）さんの推敲ルール humanizer を、このスキ�
 | 上流の見出し | 反映先 |
 |---|---|
 | 前文 | `SKILL.md` 冒頭（依頼と媒体の指定、読みにくさの原因、検出器の点数）、`references/lint.md` 冒頭 |
-| 読者と記事の目的 | `references/composition.md`「読者と到達点」、`SKILL.md`「段落と論証の構成」の最初の項。日英の記事の段落は `references/genres.md`「日英の両方で書く記事」 |
-| 文体と主張の強さ（前文） | `SKILL.md`「視点と語り」（文体、文体の見本、一人称、「本記事では」） |
-| 断定と推測の書き分け | `references/claims.md`「断定と推測」、`SKILL.md`「論証の厳密さ」（観測・仮説・原因・目的の区別、「〜と考えられる」） |
-| 留保と適用条件 | `references/claims.md`「留保と適用条件」、`SKILL.md`「段落と論証の構成」（先回りの否定の条件） |
+| 読者と記事の目的 | `references/composition.md`「読者と到達点」、`SKILL.md`「文書と段落」の最後の項。日英の記事の段落は `references/genres.md`「日英の両方で書く記事」 |
+| 文体と主張の強さ（前文） | `SKILL.md`「文体・比喩・強調」（文体、文体の見本、一人称、「本記事では」） |
+| 断定と推測の書き分け | `references/claims.md`「断定と推測」、`SKILL.md`「主張の正確さ」（観測・仮説・原因・目的の区別）、`SKILL.md`「事実と意見」（「〜と考えられる」） |
+| 留保と適用条件 | `references/claims.md`「留保と適用条件」、`SKILL.md`「主張の正確さ」（先回りの否定の条件） |
 | 文・段落の作り方 | 見出しだけ |
 | 見出しの書き方 | `SKILL.md`「見出しの付け方」 |
-| 文の長さと段落の区切り | `references/sentence.md`「読点」「文の組み立て」（文の長さの目安）、`SKILL.md`「段落と論証の構成」（一文だけの段落）、`SKILL.md`「冗長の排除」（まとめるときの確かめ方、総括文）、`references/composition.md`「説明の順序と分量」 |
+| 文の長さと段落の区切り | `references/sentence.md`「読点」「文の組み立て」（文の長さの目安）、`SKILL.md`「文書と段落」（一文だけの段落）、`SKILL.md`「冗長の排除」（まとめるときの確かめ方、総括文）、`references/composition.md`「説明の順序と分量」 |
 | 文末の意味と文型の反復 | `references/sentence.md`「文末と時制」、`SKILL.md`「冗長の排除」（同じ文型の反復） |
 | 概要・詳細・まとめの役割分担 | `references/composition.md`「導入・各節・まとめの分担」（まとめの役割と、省いた版との読み比べ）、`references/ai-vocabulary.md`「文書の形の癖」（結び） |
 | 問題意識と提案の位置づけ | `references/composition.md`「取り上げる理由と既存の方法」 |
-| 段落のつなぎ方 | `SKILL.md`「段落と論証の構成」（接続詞、挙げた順と説明する順、主題の切り替わりの特定）、`SKILL.md`「演出の抑制」（重要さだけを述べる文）、`references/composition.md`「案内文と行動を述べる文」、`references/ai-syntax.md`（重要性だけを述べる文の行） |
+| 段落のつなぎ方 | `SKILL.md`「段落のつなぎ方」（接続詞、挙げた順と説明する順、主題の切り替わりの特定）、`SKILL.md`「文体・比喩・強調」（重要さだけを述べる文）、`references/composition.md`「案内文と行動を述べる文」、`references/ai-syntax.md`（重要性だけを述べる文の行） |
 | 説明と根拠 | 見出しだけ |
 | 理由・条件を伴う説明 | `references/claims.md`「評価と理由」 |
 | 主張と根拠の対応 | `references/claims.md`「主張と根拠の対応」、`SKILL.md`「読者への誠実さ」、`references/revision.md`「出典を確かめられない主張」 |
 | 具体例による理解 | `references/composition.md`「例の選び方と引き継ぎ」 |
 | 対象・操作・結果の説明 | `references/composition.md`「対象・操作・結果」 |
-| 言い換えで保つ意味 | `references/revision.md`「言い換えで保つ意味」（意味の維持と文言の固定の区別、書き手の解釈と立場）、`SKILL.md`「冗長の排除」（短さだけを改善の理由にしない、比較の関係）、`SKILL.md`「演出の抑制」（指示の強さ） |
+| 言い換えで保つ意味 | `references/revision.md`「言い換えで保つ意味」（意味の維持と文言の固定の区別、書き手の解釈と立場）、`SKILL.md`「冗長の排除」（短さだけを改善の理由にしない、比較の関係）、`SKILL.md`「文体・比喩・強調」（指示の強さ） |
 | 文の構造 | `references/sentence.md`「文の組み立て」の観点の表 |
 | 既存の方法・製品との比較 | `references/claims.md`「比較」 |
 | 数値の出所と精度 | `references/claims.md`「数値の出所と精度」（設定値の行は英語版から足した） |
-| 語彙の選び方 | `references/terms.md`「語の組み合わせ」（定着した用法の確認）、`references/ai-vocabulary.md` 冒頭。比喩は `SKILL.md`「演出の抑制」（解説・報告・メモ・論文本文では原則として使わない） |
+| 語彙の選び方 | `references/terms.md`「語の組み合わせ」（定着した用法の確認）、`references/ai-vocabulary.md` 冒頭。比喩は `SKILL.md`「文体・比喩・強調」（解説・報告・メモ・論文本文では原則として使わない） |
 | 平易な評価表現 | `references/terms.md`「評価の言葉」 |
 | 用語の意味と導入 | `references/terms.md`「用語の導入と定義」（呼び方の確認、略称の役割、揃える前の判断、原語が同じ別概念、量の用語の表）、`SKILL.md`「冗長の排除」（命名の条件） |
-| 表記と強調 | `references/sentence.md`「表記」、`SKILL.md`「演出の抑制」（太字とコードの書式）、`SKILL.md`「整形」（箇条書きのラベル）。読点の規則は `references/sentence.md`「読点」の本多の四つの理由で扱う |
+| 表記と強調 | `references/sentence.md`「表記」、`SKILL.md`「文体・比喩・強調」（太字とコードの書式）、`SKILL.md`「整形」（箇条書きのラベル）。読点の規則は `references/sentence.md`「読点」の本多の四つの理由で扱う |
 | 記事の種類に応じた構成 | `references/genres.md` 冒頭 |
 | レビュー・実用記事 | `references/genres.md`「レビュー・実用記事」 |
 | 調査型まとめ・比較記事 | `references/genres.md`「比較のまとめ記事」 |
