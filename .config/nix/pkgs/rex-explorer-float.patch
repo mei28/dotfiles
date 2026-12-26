@@ -1,0 +1,645 @@
+diff --git a/crates/cli/src/git_workspace/input.rs b/crates/cli/src/git_workspace/input.rs
+index e688f9c..c0e2998 100644
+--- a/crates/cli/src/git_workspace/input.rs
++++ b/crates/cli/src/git_workspace/input.rs
+@@ -7,6 +7,10 @@ pub enum Intent {
+     Quit,
+     Escape,
+     Back,
++    /// Back, or close the layer when there is no earlier view.
++    BackOrClose,
++    /// Give the pane back to the panel overview this view was opened from.
++    Overview,
+     Refresh,
+     SelectUp,
+     SelectDown,
+@@ -45,6 +49,17 @@ pub enum Intent {
+     None,
+ }
+ 
++/// Where Left and Esc lead, given whether a view opened from the requested one
++/// is still on the stack and whether the overview opened this view in its pane.
++pub fn resolve_leave(intent: Intent, can_go_back: bool, from_overview: bool) -> Intent {
++    match intent {
++        Intent::BackOrClose if can_go_back => Intent::Back,
++        Intent::BackOrClose | Intent::Escape if from_overview => Intent::Overview,
++        Intent::BackOrClose => Intent::Quit,
++        intent => intent,
++    }
++}
++
+ pub fn map_input(input: PanelInput) -> Intent {
+     match input {
+         PanelInput::Click(click) => Intent::Click(click),
+@@ -63,7 +78,8 @@ pub fn map_input(input: PanelInput) -> Intent {
+             Key::Down | Key::Char('j') => Intent::SelectDown,
+             Key::PageUp => Intent::ScrollUp,
+             Key::PageDown => Intent::ScrollDown,
+-            Key::Enter => Intent::Open,
++            Key::Enter | Key::Right => Intent::Open,
++            Key::Left => Intent::BackOrClose,
+             Key::Backspace | Key::Char('b') => Intent::Back,
+             Key::Escape => Intent::Escape,
+             Key::Char('q') => Intent::Quit,
+diff --git a/crates/cli/src/git_workspace/mod.rs b/crates/cli/src/git_workspace/mod.rs
+index e42a4fb..19f254f 100644
+--- a/crates/cli/src/git_workspace/mod.rs
++++ b/crates/cli/src/git_workspace/mod.rs
+@@ -526,6 +526,9 @@ fn paint(
+     sync: bool,
+     theme: crate::appearance::Theme,
+ ) -> std::io::Result<()> {
++    if state.hold_paint_until.is_some() {
++        return Ok(());
++    }
+     let (rows, cols) = crate::viewer::terminal_size().unwrap_or((24, 80));
+     let frame = render::render_frame_with_palette(
+         state,
+@@ -3646,8 +3649,27 @@ fn perform_banner_action(
+     true
+ }
+ 
+-/// Entry point for `rex-explorer git-workspace`.
+-pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()> {
++/// What a floated panel lends a Git view that takes its pane over for a while.
++/// The panel keeps the terminal mode and the one reader on the tty.
++pub struct PanelLoan<'a> {
++    pub inputs: &'a std::sync::mpsc::Receiver<crate::mouse::PanelInput>,
++    pub theme: crate::appearance::Theme,
++    pub terminate: &'a AtomicBool,
++}
++
++/// How long a view opened from the overview may load before it is painted
++/// anyway. Until then the overview stays, instead of a run of partial screens.
++const HOLD_PAINT: Duration = Duration::from_millis(500);
++
++/// Entry point for `rex-explorer git-workspace`, and for a floated panel, which
++/// passes `panel`. Returns whether to give the pane back to the overview.
++pub fn run(
++    session: String,
++    repo: &Path,
++    options: OpenOptions<'_>,
++    panel: Option<PanelLoan<'_>>,
++) -> Result<bool> {
++    let mut to_overview = false;
+     let OpenOptions {
+         view,
+         sha,
+@@ -3704,8 +3726,11 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+         saved.unwrap_or(layer::DEFAULT_BOUNDS),
+         layer::DragTrace::from_env(),
+     );
++    // In the panel's pane the layer and the block are the panel's, so there is
++    // nothing to look up, watch, or publish for them.
+     let own_block = std::env::var("REX_BLOCK")
+         .ok()
++        .filter(|_| panel.is_none())
+         .map(|b| b.trim().to_string())
+         .filter(|b| !b.is_empty());
+     let _runtime_files = RuntimeFilesGuard::new(own_block.as_deref());
+@@ -3786,47 +3811,70 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+         None => None,
+     };
+ 
+-    let _mouse = crate::mouse::MouseMode::enable()?;
++    let _mouse = match &panel {
++        Some(_) => None,
++        None => Some(crate::mouse::MouseMode::enable()?),
++    };
+     let stop = Arc::new(AtomicBool::new(false));
+-    let (input_tx, input_rx) = std::sync::mpsc::channel::<crate::mouse::PanelInput>();
++    let (input_tx, own_inputs) = std::sync::mpsc::channel::<crate::mouse::PanelInput>();
++    let input_rx = panel.as_ref().map_or(&own_inputs, |panel| panel.inputs);
+     let choice = crate::appearance::configured_choice();
+     let mut appearance_probe = crate::appearance::AppearanceProbe::new(choice);
+-    let input_drain = crate::mouse::spawn_input_reader_with_drain(
+-        stop.clone(),
+-        input_tx,
+-        appearance_probe.pending_flag(),
+-    );
++    let input_drain = panel.is_none().then(|| {
++        crate::mouse::spawn_input_reader_with_drain(
++            stop.clone(),
++            input_tx,
++            appearance_probe.pending_flag(),
++        )
++    });
+     let mut queued_inputs = std::collections::VecDeque::new();
+-    let mut theme = appearance_probe.theme();
++    let mut theme = panel
++        .as_ref()
++        .map_or_else(|| appearance_probe.theme(), |panel| panel.theme);
+     // SAFETY: the handler only stores to an atomic.
+     unsafe {
+         libc::signal(libc::SIGWINCH, on_resize as *const () as libc::sighandler_t);
+-        libc::signal(
+-            libc::SIGHUP,
+-            on_terminate as *const () as libc::sighandler_t,
+-        );
+-        libc::signal(
+-            libc::SIGTERM,
+-            on_terminate as *const () as libc::sighandler_t,
+-        );
++        // The panel's own handlers stay: they set `PanelLoan::terminate`.
++        if panel.is_none() {
++            libc::signal(
++                libc::SIGHUP,
++                on_terminate as *const () as libc::sighandler_t,
++            );
++            libc::signal(
++                libc::SIGTERM,
++                on_terminate as *const () as libc::sighandler_t,
++            );
++        }
+     }
+     RESIZED.store(false, Ordering::Relaxed);
+     TERMINATE.store(false, Ordering::Relaxed);
+ 
+     let mut out = std::io::stdout();
+     let sync = crate::render::synchronized_output(true);
+-    if appearance_probe.begin_query(Instant::now()) {
++    if panel.is_none() && appearance_probe.begin_query(Instant::now()) {
+         let _ = out.write_all(crate::appearance::QUERY_BACKGROUND);
+         let _ = out.flush();
+     }
+     sync_state(own_block.as_deref(), &state);
++    state.hold_paint_until = panel.as_ref().map(|_| Instant::now() + HOLD_PAINT);
+     paint(&mut out, &state, sync, theme)?;
+ 
+     'serve: loop {
+         appearance_probe.poll_timeout(Instant::now());
+-        if TERMINATE.load(Ordering::Relaxed) {
++        if TERMINATE.load(Ordering::Relaxed)
++            || panel
++                .as_ref()
++                .is_some_and(|panel| panel.terminate.load(Ordering::Relaxed))
++        {
+             break 'serve;
+         }
++        if state
++            .hold_paint_until
++            .is_some_and(|until| Instant::now() >= until || !state.awaits_content())
++        {
++            state.hold_paint_until = None;
++            paint(&mut out, &state, sync, theme)?;
++        }
+         // Process-free repository stamp tick: external changes bump the
+         // generation; an unchanged repository costs no git process.
+         if last_stamp_check.elapsed() >= Duration::from_secs(1) {
+@@ -5270,12 +5318,16 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+                         // read or buffered on the tty (they may be in the old
+                         // coordinate frame), keep a release, queue all other
+                         // inputs in order, then adopt the landed origin.
+-                        let mut drained = input_drain.drain_and_pause();
++                        let mut drained = input_drain
++                            .as_ref()
++                            .map_or(0, |drain| drain.drain_and_pause());
+                         let (buffered, drained_end) =
+                             drain_resize_inputs(&input_rx, &mut queued_inputs);
+                         drained += buffered;
+                         end_reason = drained_end;
+-                        input_drain.resume();
++                        if let Some(drain) = &input_drain {
++                            drain.resume();
++                        }
+                         layers.trace_drain(drained);
+                     }
+                     match result {
+@@ -5502,10 +5554,18 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+         }
+         match next_input(&mut queued_inputs, &input_rx, Duration::from_millis(20)) {
+             Ok(input) => {
+-                let intent = input::map_input(input);
++                let intent = input::resolve_leave(
++                    input::map_input(input),
++                    state.can_go_back(),
++                    panel.is_some(),
++                );
+                 let shift_click = matches!(intent, input::Intent::ShiftClick(_));
+                 let escape_key = matches!(intent, input::Intent::Escape);
+                 let redraw = match intent {
++                    input::Intent::Overview => {
++                        to_overview = true;
++                        break 'serve;
++                    }
+                     input::Intent::Quit | input::Intent::Escape => {
+                         if escape_key
+                             && matches!(state.view, ViewState::FileDiff { .. })
+@@ -6106,7 +6166,7 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+                     }
+                     input::Intent::Focus(true) => {
+                         let mut redraw = false;
+-                        if appearance_probe.begin_query(Instant::now()) {
++                        if panel.is_none() && appearance_probe.begin_query(Instant::now()) {
+                             let _ = out.write_all(crate::appearance::QUERY_BACKGROUND);
+                             let _ = out.flush();
+                         }
+@@ -6117,6 +6177,8 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+                         }
+                         redraw
+                     }
++                    // The panel owns the query, so it also owns the answer.
++                    input::Intent::Background(_) if panel.is_some() => false,
+                     input::Intent::Background(rgb) => {
+                         let changed = appearance_probe.on_background(rgb, Instant::now());
+                         theme = appearance_probe.theme();
+@@ -6681,7 +6743,11 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+         let _ = layer::save_bounds(&bounds_file, bounds);
+     }
+     stop.store(true, Ordering::Relaxed);
+-    Ok(())
++    if panel.is_some() {
++        // SAFETY: restores the default disposition the panel runs with.
++        unsafe { libc::signal(libc::SIGWINCH, libc::SIG_DFL) };
++    }
++    Ok(to_overview)
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/cli/src/git_workspace/state.rs b/crates/cli/src/git_workspace/state.rs
+index 2249f18..ee676d5 100644
+--- a/crates/cli/src/git_workspace/state.rs
++++ b/crates/cli/src/git_workspace/state.rs
+@@ -982,6 +982,11 @@ pub struct GitWorkspaceState {
+     pub generation: u64,
+     pub view: ViewState,
+     pub back: Vec<ViewState>,
++    /// The Back depth of the view this workspace was asked to open. The views
++    /// below it are ones the user never came through.
++    pub requested_depth: usize,
++    /// While set, nothing is painted: see `HOLD_PAINT`.
++    pub hold_paint_until: Option<Instant>,
+     /// Footer notice (e.g. the control socket could not be bound).
+     pub notice: Option<String>,
+     /// Rex window and block this workspace belongs to (one layer per window).
+@@ -1056,6 +1061,8 @@ impl GitWorkspaceState {
+             generation: 0,
+             view,
+             back: Vec::new(),
++            requested_depth: 0,
++            hold_paint_until: None,
+             notice: None,
+             window_id: None,
+             block_id: None,
+@@ -1121,6 +1128,43 @@ impl GitWorkspaceState {
+         self.clear_pending_session_block_if_left();
+     }
+ 
++    /// Whether the current view has neither its content nor an error to show.
++    /// True before the load is even requested, when `loading` is still false.
++    pub fn awaits_content(&self) -> bool {
++        if self.pending_file_diff.is_some() {
++            return true;
++        }
++        match &self.view {
++            ViewState::Changes { .. } => {
++                self.changes.status.is_none() && self.changes.error.is_none()
++            }
++            ViewState::FileDiff { .. } => {
++                self.file_diff.file.is_none() && self.file_diff.error.is_none()
++            }
++            ViewState::Commit { .. } => {
++                self.commit.detail.is_none() && self.commit.error.is_none()
++                    || self.commit.preview.loading
++                    || self.commit.detail.as_ref().is_some_and(|detail| {
++                        !detail.files.is_empty()
++                            && self.commit.preview.file.is_none()
++                            && self.commit.preview.error.is_none()
++                    })
++            }
++            ViewState::Graph { .. } => {
++                self.graph.generation.is_none() && self.graph.error.is_none()
++            }
++            ViewState::Worktrees { .. } => {
++                self.worktrees.generation.is_none() && self.worktrees.error.is_none()
++            }
++            _ => false,
++        }
++    }
++
++    /// Whether a view opened from the requested one is still on the stack.
++    pub fn can_go_back(&self) -> bool {
++        self.back.len() > self.requested_depth
++    }
++
+     /// Go back one view. Returns false when the stack is empty.
+     pub fn back(&mut self) -> bool {
+         match self.back.pop() {
+@@ -2600,6 +2644,7 @@ impl GitWorkspaceState {
+                 path: row.path,
+                 scroll: 0,
+             });
++            self.requested_depth = self.back.len();
+             return true;
+         }
+         if self
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index 9933959..5bcff38 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -265,6 +265,10 @@ enum Commands {
+         /// session stays the ordinary case.
+         #[arg(long)]
+         ensure_tabs: bool,
++        /// Run as a floating pane: Esc and `q` close it, and Git rows open in
++        /// the same pane.
++        #[arg(long)]
++        float: bool,
+         /// Which side of the window the sidebar sits on: `right` (default)
+         /// or `left`. Set by `setup({ panel_side = "left" })`.
+         #[arg(long, value_enum, default_value = "right")]
+@@ -538,7 +542,9 @@ fn main() -> Result<()> {
+                     branch: branch.as_deref(),
+                     block: block.as_deref(),
+                 },
+-            );
++                None,
++            )
++            .map(|_| ());
+         }
+         Some(Commands::Git { cmd }) => {
+             return git_cmd::run(cmd, format);
+@@ -1000,6 +1006,7 @@ fn main() -> Result<()> {
+             hidden_panel,
+             window,
+             ensure_tabs,
++            float,
+             side,
+             view,
+             files_size,
+@@ -1155,6 +1162,7 @@ fn main() -> Result<()> {
+                         data_dir: &dir,
+                         session_id: session.as_deref(),
+                         ensure_tabs,
++                        float,
+                         side,
+                         initial_view: view,
+                         files_size,
+diff --git a/crates/cli/src/mouse.rs b/crates/cli/src/mouse.rs
+index dcf800b..941c26a 100644
+--- a/crates/cli/src/mouse.rs
++++ b/crates/cli/src/mouse.rs
+@@ -76,6 +76,8 @@ pub enum ViewerInput {
+ pub enum Key {
+     Up,
+     Down,
++    Left,
++    Right,
+     PageUp,
+     PageDown,
+     Enter,
+@@ -463,6 +465,8 @@ impl SgrReader {
+                             let key = match bytes[i + 2] {
+                                 b'A' => Some(Key::Up),
+                                 b'B' => Some(Key::Down),
++                                b'C' => Some(Key::Right),
++                                b'D' => Some(Key::Left),
+                                 _ => None,
+                             };
+                             if let Some(key) = key {
+@@ -489,6 +493,8 @@ impl SgrReader {
+                                 let key = match &bytes[i..=j] {
+                                     b"\x1b[A" => Some(Key::Up),
+                                     b"\x1b[B" => Some(Key::Down),
++                                    b"\x1b[C" => Some(Key::Right),
++                                    b"\x1b[D" => Some(Key::Left),
+                                     b"\x1b[5~" => Some(Key::PageUp),
+                                     b"\x1b[6~" => Some(Key::PageDown),
+                                     _ => None,
+diff --git a/crates/cli/src/panel/input.rs b/crates/cli/src/panel/input.rs
+index a5de2b5..efe7f3b 100644
+--- a/crates/cli/src/panel/input.rs
++++ b/crates/cli/src/panel/input.rs
+@@ -5,6 +5,9 @@ use super::*;
+ /// action, so Enter opens the row rather than folding it. Toolbar icons are
+ /// skipped here (they have their own single-key shortcuts); blank and
+ /// context rows have no hits and never appear.
++/// A target on several rows, as a repository and its branch are, counts at its
++/// first row only: the selection is found again by target, so a repeat would
++/// hold the walk there.
+ pub(crate) fn selectable_entries(frame: &PanelFrame) -> Vec<(usize, usize, PanelTarget)> {
+     let mut rows: Vec<usize> = frame
+         .hits
+@@ -14,6 +17,7 @@ pub(crate) fn selectable_entries(frame: &PanelFrame) -> Vec<(usize, usize, Panel
+         .collect();
+     rows.sort_unstable();
+     rows.dedup();
++    let mut seen: Vec<PanelTarget> = Vec::new();
+     rows.into_iter()
+         .filter_map(|row| {
+             let row_hits: Vec<&HitRow> = frame.hits.iter().filter(|hit| hit.row == row).collect();
+@@ -33,6 +37,10 @@ pub(crate) fn selectable_entries(frame: &PanelFrame) -> Vec<(usize, usize, Panel
+                 Some((start, _)) => start,
+                 None => 0,
+             };
++            if seen.contains(&primary.target) {
++                return None;
++            }
++            seen.push(primary.target.clone());
+             Some((row, col, primary.target.clone()))
+         })
+         .collect()
+@@ -117,3 +125,72 @@ pub fn menu_target_for<'a>(frame: &'a PanelFrame, target: &PanelTarget) -> Optio
+     }
+     fallback
+ }
++
++/// Whether activating `target` only shows or unfolds something. Right acts on
++/// these alone; what changes the repository or the session stays on Enter.
++pub(crate) fn opens_only(target: &PanelTarget) -> bool {
++    matches!(
++        target,
++        PanelTarget::Fold { .. }
++            | PanelTarget::FoldAgent { .. }
++            | PanelTarget::ToggleProject { .. }
++            | PanelTarget::File { .. }
++            | PanelTarget::FoldGit { .. }
++            | PanelTarget::MoreGit { .. }
++            | PanelTarget::OpenGit { .. }
++            | PanelTarget::OpenGitFile { .. }
++            | PanelTarget::OpenGitCommit { .. }
++            | PanelTarget::BranchMenu { .. }
++            | PanelTarget::OpenGitGraph { .. }
++            | PanelTarget::OpenGitStash { .. }
++            | PanelTarget::OpenGitWorktrees { .. }
++    )
++}
++
++/// A Git view that a floated panel shows in its own pane.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub(crate) struct GitViewRequest {
++    pub(crate) repo: std::path::PathBuf,
++    pub(crate) view: crate::git_workspace::OpenView,
++    pub(crate) sha: Option<String>,
++    pub(crate) file: Option<String>,
++    pub(crate) side: crate::git_workspace::OpenSide,
++    pub(crate) branch: Option<String>,
++}
++
++/// The view that shows `target`, for the rows a Git view can open on.
++pub(crate) fn git_view_request(target: &PanelTarget) -> Option<GitViewRequest> {
++    use crate::git_workspace::{OpenSide, OpenView};
++    let request = |repo: &std::path::PathBuf, view| GitViewRequest {
++        repo: repo.clone(),
++        view,
++        sha: None,
++        file: None,
++        side: OpenSide::Unstaged,
++        branch: None,
++    };
++    Some(match target {
++        PanelTarget::OpenGit { repo } => request(repo, OpenView::Changes),
++        PanelTarget::OpenGitFile { repo, path, side } => GitViewRequest {
++            file: Some(path.clone()),
++            side: match side {
++                super::git_view::GitChangeSide::Staged => OpenSide::Staged,
++                _ => OpenSide::Unstaged,
++            },
++            ..request(repo, OpenView::FileDiff)
++        },
++        PanelTarget::OpenGitCommit { repo, oid } | PanelTarget::BranchMenu { repo, oid, .. } => {
++            GitViewRequest {
++                sha: Some(oid.clone()),
++                ..request(repo, OpenView::Commit)
++            }
++        }
++        PanelTarget::OpenGitGraph { repo } => request(repo, OpenView::Graph),
++        PanelTarget::OpenGitWorktrees { repo } => request(repo, OpenView::Worktrees),
++        PanelTarget::OpenGitCheckoutBranch { repo, branch, .. } => GitViewRequest {
++            branch: Some(branch.clone()),
++            ..request(repo, OpenView::Checkout)
++        },
++        _ => return None,
++    })
++}
+diff --git a/crates/cli/src/panel/run.rs b/crates/cli/src/panel/run.rs
+index 4e11bbc..d118430 100644
+--- a/crates/cli/src/panel/run.rs
++++ b/crates/cli/src/panel/run.rs
+@@ -20,6 +20,8 @@ pub struct PanelRunOptions<'a> {
+     pub data_dir: &'a std::path::Path,
+     pub session_id: Option<&'a str>,
+     pub ensure_tabs: bool,
++    /// The panel floats over the window for a look: Esc and `q` end it.
++    pub float: bool,
+     pub side: PanelSide,
+     pub initial_view: PanelView,
+     pub files_size: FilesSize,
+@@ -311,6 +313,7 @@ pub(crate) fn run_panel_with_client(
+         data_dir,
+         session_id,
+         ensure_tabs,
++        float,
+         side,
+         initial_view,
+         files_size,
+@@ -882,7 +885,12 @@ pub(crate) fn run_panel_with_client(
+                             git_worker.trigger();
+                         }
+                     }
+-                    let sessions = if io::stdout().is_terminal() {
++                    // Listing the sessions runs `rex` many times and holds this loop for
++                    // about a second. A floated Git or Files view shows none of it, so
++                    // its arrow keys must not wait for it.
++                    let sessions = if float && view != PanelView::Terminal {
++                        None
++                    } else if io::stdout().is_terminal() {
+                         session_refresh.sessions(session_id, data_dir)
+                     } else {
+                         list_sessions(session_id)
+@@ -1134,6 +1142,8 @@ pub(crate) fn run_panel_with_client(
+                     }
+                     let entries = selectable_entries(&frame);
+                     let mut needs_redraw = false;
++                    let mut quit = false;
++                    let mut git_view: Option<GitViewRequest> = None;
+                     let mut actions: Vec<crate::mouse::PanelInput> = Vec::new();
+                     for input in pending {
+                         match input {
+@@ -1180,6 +1190,13 @@ pub(crate) fn run_panel_with_client(
+                                     continue;
+                                 }
+                                 match key {
++                                    crate::mouse::Key::Escape | crate::mouse::Key::Char('q')
++                                        if float =>
++                                    {
++                                        quit = true;
++                                    }
++                                    crate::mouse::Key::Right
++                                        if !selected.as_ref().is_some_and(opens_only) => {}
+                                     crate::mouse::Key::Up | crate::mouse::Key::Char('k') => {
+                                         if !entries.is_empty() {
+                                             let current = selected.as_ref().and_then(|sel| {
+@@ -1232,7 +1249,7 @@ pub(crate) fn run_panel_with_client(
+                                             needs_redraw = true;
+                                         }
+                                     }
+-                                    crate::mouse::Key::Enter => {
++                                    crate::mouse::Key::Enter | crate::mouse::Key::Right => {
+                                         if let Some(click) = selected
+                                             .as_ref()
+                                             .and_then(|target| click_for_target(&frame, target))
+@@ -1809,6 +1826,9 @@ pub(crate) fn run_panel_with_client(
+                             },
+                         }
+                     }
++                    if quit {
++                        break;
++                    }
+                     for input in actions {
+                         let crate::mouse::PanelInput::Click(click) = input else {
+                             if let crate::mouse::PanelInput::Scroll(direction) = input
+@@ -1865,6 +1885,12 @@ pub(crate) fn run_panel_with_client(
+                         if hit.is_some() {
+                             selected = hit.clone();
+                         }
++                        if float {
++                            git_view = hit.as_ref().and_then(git_view_request);
++                            if git_view.is_some() {
++                                break;
++                            }
++                        }
+                         match hit.as_ref() {
+                             Some(PanelTarget::Fold { session_id }) => {
+                                 if !collapsed.remove(session_id) {
+@@ -2287,6 +2313,40 @@ pub(crate) fn run_panel_with_client(
+                     }
+                     // Keep the keyboard selection only while its row is still
+                     // on screen; a fold, view change or scroll can remove it.
++                    // The Git view borrows this pane and its input; the panel's
++                    // state waits here, so coming back needs no new start.
++                    if let Some(request) = git_view {
++                        let shown = crate::git_workspace::run(
++                            session_id.unwrap_or_default().to_string(),
++                            &request.repo,
++                            crate::git_workspace::OpenOptions {
++                                view: request.view,
++                                sha: request.sha.as_deref(),
++                                file: request.file.as_deref(),
++                                side: request.side,
++                                worktree: crate::git_workspace::WorktreeOpen::default(),
++                                branch: request.branch.as_deref(),
++                                block: None,
++                            },
++                            Some(crate::git_workspace::PanelLoan {
++                                inputs: &input_rx,
++                                theme: git_palette.theme(),
++                                terminate: &TERMINATE,
++                            }),
++                        );
++                        match shown {
++                            Ok(true) => {}
++                            Ok(false) => break,
++                            Err(error) => {
++                                action_notice =
++                                    Some((format!("{error:#}"), std::time::Instant::now()));
++                            }
++                        }
++                        write!(out, "\x1b[2J\x1b[H")?;
++                        prev_lines = 0;
++                        git_worker.status_now();
++                        continue;
++                    }
+                     let entries_after = selectable_entries(&frame);
+                     if let Some(target) = &selected
+                         && !entries_after

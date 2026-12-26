@@ -17,7 +17,8 @@ rex.bind("ctrl+q>ctrl+q", "pane.send_key", { key = "ctrl+q" })
 rex.bind("ctrl+q>\\", "pane.split", { direction = "right" })
 rex.bind("ctrl+q>-", "pane.split", { direction = "down" })
 -- ctrl+q x and the other closing keys are in close.lua, because they ask first.
--- ctrl+q g, which floats DiffDeck over the window, is in diffdeck.lua beside its action.
+-- ctrl+q g, which floats Rex Explorer's Git view over the window, is in explorer.lua beside
+-- its action.
 rex.bind("ctrl+q>h", "pane.focus", { direction = "left" })
 rex.bind("ctrl+q>left", "pane.focus", { direction = "left" })
 rex.bind("ctrl+q>l", "pane.focus", { direction = "right" })

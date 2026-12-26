@@ -7,18 +7,20 @@ Rex の設定の置き場所、変更の反映のしかた、エージェント�
 
 `~/.config` は dotfiles の `.config` へのリンクなので、Rex は dotfiles の中の設定を直接読む。
 
-- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua`、`close.lua`、`settings.lua`、`diffdeck.lua` を読み込むだけにしている。
+- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua`、`close.lua`、`settings.lua`、`diffdeck.lua`、`explorer.lua` を読み込むだけにしている。
 - `.config/rex/keys.lua`：キーバインド。移せなかった WezTerm のキーは、理由をコメントに残してある。
 - `.config/rex/close.lua`：閉じるキーと、閉じる前に確認するアクション。
 - `.config/rex/settings.lua`：Mac アプリの Settings の値と、それを反映する Apply Settings アクション。
-- `.config/rex/diffdeck.lua`：DiffDeck を浮かせて開く Toggle DiffDeck アクションと、そのキーの ctrl+q g（「DiffDeck で今の変更を確かめる」の節）。
+- `.config/rex/explorer.lua`：Rex Explorer の Git 画面を浮かせて開く Toggle Git Overview アクションと、そのキーの ctrl+q g（「Rex Explorer で変更と履歴を見る」の節）。
+- `.config/rex/diffdeck.lua`：DiffDeck を浮かせて開く Toggle DiffDeck アクション（「DiffDeck で複数のリポジトリの変更を確かめる」の節）。
+- `.config/rex/float.lua`：上の 2 つが使う、プログラムを浮かせて開閉する処理。
 - `.config/rex/themes/shigure-light`、`shigure-dark`：Shigure UI のパレットの 6 色をもとにした配色。Ghostty のテーマ形式で書いてある。
 
 キーと Settings の値は WezTerm の設定に合わせている。
 配色は例外で、WezTerm の Kanagawa (Gogh) をやめて、2026-12-21 に Rex だけの配色にした。
 Apply Settings はライト用とダーク用を読み込んだあと Color Scheme を auto にするので、macOS の外観に合わせて切り替わる。
 例外は cmd+n（新しいセッション）、ctrl+q n / p（次・前のタブ）、ctrl+q b（サイドバーの表示・非表示）、閉じるキーで、理由は keys.lua と close.lua のコメントに書いてある。
-WezTerm になかったキーとして、ctrl+q g（DiffDeck）を足した。
+WezTerm になかったキーとして、ctrl+q g（Rex Explorer の Git 画面）を足した。
 Ghostty の設定は古いので、基準にしていない。
 
 prefix は Rex が ctrl+q、Rex の中で動かす tmux と Herdr が ctrl+b である。
@@ -224,12 +226,40 @@ rxsh は手元のアプリのクライアントに `client.host.switch` を送�
 いずれも 2026-12-09 に Rex.app 1.0.1-preview.2 で確かめた。
 同じ日に測ると、セッションを作るときは 3.8 秒、既存のセッションを開くときは 2.5 秒かかった。
 
-## DiffDeck で今の変更を確かめる
+## Rex Explorer で変更と履歴を見る
 
-ctrl+q g を押すと、選んでいるペインのディレクトリについて、まだコミットしていない変更を DiffDeck で表示する。
-DiffDeck は、ウィンドウの上に重ねて浮かせたペインで開く。
-もう一度 ctrl+q g を押すか、DiffDeck で q を押すと閉じる。
-コマンドパレットの Toggle DiffDeck も同じ動きをする。
+ctrl+q g を押すと、選んでいるペインのリポジトリの変更、コミット履歴、ブランチを、Rex Explorer の Git 画面で表示する。
+Git 画面は、ウィンドウの上に重ねて浮かせたペインで開く。
+もう一度 ctrl+q g を押すか、Esc か q を押すと閉じる。
+コマンドパレットの Toggle Git Overview も同じ動きをする。
+
+↑ と ↓ で行を選び、→ を押すと、同じペインの中でファイルの差分やコミットの詳細に切り替わる。
+← か Esc で一覧に戻り、q ならペインごと閉じる。
+→ は見るだけの操作にしか使えない。
+Fetch · Pull · Push の行、ブランチの切り替え、worktree の作成は、Enter を押すと動く。
+Fetch · Pull · Push と stash の行は、Enter を押すと別のペインを重ねて開く。
+↓ は見えている行までしか進まないので、その下は PageDown で送る。
+f を押すと、同じペインがファイルツリーに切り替わる。
+
+Rex Explorer（<https://github.com/bingryan/rex-explorer>）の本体は `modules/rex-tools.nix` が入れる。
+→ と ← の動き、同じペインでの切り替え、Esc と q で閉じる動きは、`pkgs/rex-explorer-float.patch` で足した。
+版を上げる手順は、`pkgs/rex-explorer.nix` の先頭のコメントにある。
+新しい版でパッチが当たらないとビルドが止まるので、そのときはパッチを作り直す。
+Rex Explorer の `setup` は init.lua を書き換え、`upgrade` はパッチのない本体を入れるので、どちらも使わない。
+
+Rex Explorer には横に出すサイドバーもあるが、使っていない。
+サイドバーのセッション一覧は、描き直すたびに `rex` を何度も起動し、その間はキーが効かない。
+2026-12-26 に babalab-mac で測ると、↓ を 1 回押すごとに約 1 秒かかった。
+Git 画面もこの一覧を読み込んでいたので、パッチで読み込まないようにし、約 0.04 秒になった。
+同じセッションでほかの Rex Explorer が動いていると、その結果を使い回すので、この遅さは出ない。
+
+## DiffDeck で複数のリポジトリの変更を確かめる
+
+Rex Explorer の Git 画面は、git で管理していないディレクトリでは「not a git repository」とだけ表示する。
+複数のリポジトリを置いた親ディレクトリのペインでは、コマンドパレットの Toggle DiffDeck を使う。
+選んでいるペインのディレクトリについて、まだコミットしていない変更を DiffDeck で表示する。
+DiffDeck も、ウィンドウの上に重ねて浮かせたペインで開く。
+もう一度 Toggle DiffDeck を実行するか、DiffDeck で q を押すと閉じる。
 DiffDeck の Esc は、差分を開いているときは一覧に戻り、一覧で押すと DiffDeck を閉じる。
 一覧と差分の行き来には gitui と同じキーも使え、一覧のファイルで → を押すと差分を開き、差分で ← を押すと一覧に戻る。
 g と G は、一覧では先頭と末尾の行へ、差分では先頭と末尾へ移る。
@@ -263,8 +293,8 @@ dotfiles で開くと、下の行に「Limited file watching · retry every 15s�
 DiffDeck の監視（macOS の kqueue）はディレクトリの中のファイルを一つずつ開くので、開けないリンクがあるとそのディレクトリの登録が失敗するからである。
 この原因は確かめていない。
 それ以外の動きは、2026-12-14 に DiffDeck 0.1.3 と Rex.app 1.0.1-preview.2 で確かめた。
-ctrl+q g で開いて閉じる動きは、2026-12-21 に Rex.app 1.0.1（build 2429）でも確かめた。
-2026-12-17 に入ったこの版では `rex.block(id)` が呼べなくなったので、`diffdeck.lua` は `rex.block.call` と `block.close` を使う。
+開いて閉じる動きは、2026-12-21 に Rex.app 1.0.1（build 2429）でも確かめた。
+2026-12-17 に入ったこの版では `rex.block(id)` が呼べなくなったので、`float.lua` は `rex.block.call` と `block.close` を使う。
 パッチで足したキーの動きは、パッチを当てた DiffDeck のソースにキー入力を送るテストで確かめた（テストは dotfiles に残していない）。
 
 ## Poppo で集中時間とエージェントの稼働を記録する

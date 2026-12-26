@@ -2,11 +2,13 @@
 # every host that runs the Rex client, which is macOS only for now: mei-ubuntu runs just the
 # server (modules/rex.nix) because the client is not built for Linux yet.
 # Rex itself is not installed here: on macOS it is the Rex app, installed by hand.
-#   diffdeck  uncommitted Git changes of the repositories under a folder, refreshed as files change
+#   diffdeck      uncommitted Git changes of the repositories under a folder, refreshed as files change
+#   rex-explorer  Git view with changes, commits and branches, floated by .config/rex/explorer.lua
 { config, pkgs, ... }:
 {
   home.packages = [
     (pkgs.callPackage ../../pkgs/diffdeck.nix { })
+    (pkgs.callPackage ../../pkgs/rex-explorer.nix { })
   ];
 
   xdg.configFile."rex".source =

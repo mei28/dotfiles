@@ -45,6 +45,5 @@ rex.action({
 	end,
 })
 
--- On the leader, like the pane keys in keys.lua. Rex takes ctrl+q before the program,
--- so the same key also closes DiffDeck while it has the focus.
-rex.bind("ctrl+q>g", "diffdeck_toggle")
+-- No key: ctrl+q g opens Rex Explorer's Git view (explorer.lua). DiffDeck stays in the
+-- palette for a folder of several repositories, which that view does not show.
