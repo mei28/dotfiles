@@ -42,7 +42,7 @@ index e688f9c..c0e2998 100644
              Key::Escape => Intent::Escape,
              Key::Char('q') => Intent::Quit,
 diff --git a/crates/cli/src/git_workspace/mod.rs b/crates/cli/src/git_workspace/mod.rs
-index e42a4fb..19f254f 100644
+index e42a4fb..564f300 100644
 --- a/crates/cli/src/git_workspace/mod.rs
 +++ b/crates/cli/src/git_workspace/mod.rs
 @@ -526,6 +526,9 @@ fn paint(
@@ -55,7 +55,7 @@ index e42a4fb..19f254f 100644
      let (rows, cols) = crate::viewer::terminal_size().unwrap_or((24, 80));
      let frame = render::render_frame_with_palette(
          state,
-@@ -3646,8 +3649,27 @@ fn perform_banner_action(
+@@ -3646,8 +3649,29 @@ fn perform_banner_action(
      true
  }
  
@@ -67,6 +67,8 @@ index e42a4fb..19f254f 100644
 +    pub inputs: &'a std::sync::mpsc::Receiver<crate::mouse::PanelInput>,
 +    pub theme: crate::appearance::Theme,
 +    pub terminate: &'a AtomicBool,
++    /// The repository as the panel last saw it, to save resolving it again.
++    pub repo: Option<RepositoryContext>,
 +}
 +
 +/// How long a view opened from the overview may load before it is painted
@@ -85,7 +87,23 @@ index e42a4fb..19f254f 100644
      let OpenOptions {
          view,
          sha,
-@@ -3704,8 +3726,11 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+@@ -3664,7 +3688,14 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+         bail!("git-workspace requires a tty");
+     }
+     validate_worktree_options(view, worktree)?;
+-    let repo_ctx = discover(repo).context("discovering the repository")?;
++    let known = panel
++        .as_ref()
++        .and_then(|panel| panel.repo.clone())
++        .filter(|known| known.root == repo);
++    let repo_ctx = match known {
++        Some(known) => known,
++        None => discover(repo).context("discovering the repository")?,
++    };
+     let initial = initial_view(view, sha, file, side, worktree.path, block)?;
+     let mut state = GitWorkspaceState::with_view(repo_ctx, initial);
+     if view == OpenView::SessionChanges {
+@@ -3704,8 +3735,11 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
          saved.unwrap_or(layer::DEFAULT_BOUNDS),
          layer::DragTrace::from_env(),
      );
@@ -97,7 +115,7 @@ index e42a4fb..19f254f 100644
          .map(|b| b.trim().to_string())
          .filter(|b| !b.is_empty());
      let _runtime_files = RuntimeFilesGuard::new(own_block.as_deref());
-@@ -3786,47 +3811,70 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+@@ -3786,47 +3820,70 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
          None => None,
      };
  
@@ -186,7 +204,7 @@ index e42a4fb..19f254f 100644
          // Process-free repository stamp tick: external changes bump the
          // generation; an unchanged repository costs no git process.
          if last_stamp_check.elapsed() >= Duration::from_secs(1) {
-@@ -5270,12 +5318,16 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+@@ -5270,12 +5327,16 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
                          // read or buffered on the tty (they may be in the old
                          // coordinate frame), keep a release, queue all other
                          // inputs in order, then adopt the landed origin.
@@ -205,7 +223,7 @@ index e42a4fb..19f254f 100644
                          layers.trace_drain(drained);
                      }
                      match result {
-@@ -5502,10 +5554,18 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+@@ -5502,10 +5563,18 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
          }
          match next_input(&mut queued_inputs, &input_rx, Duration::from_millis(20)) {
              Ok(input) => {
@@ -225,7 +243,7 @@ index e42a4fb..19f254f 100644
                      input::Intent::Quit | input::Intent::Escape => {
                          if escape_key
                              && matches!(state.view, ViewState::FileDiff { .. })
-@@ -6106,7 +6166,7 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+@@ -6106,7 +6175,7 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
                      }
                      input::Intent::Focus(true) => {
                          let mut redraw = false;
@@ -234,7 +252,7 @@ index e42a4fb..19f254f 100644
                              let _ = out.write_all(crate::appearance::QUERY_BACKGROUND);
                              let _ = out.flush();
                          }
-@@ -6117,6 +6177,8 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+@@ -6117,6 +6186,8 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
                          }
                          redraw
                      }
@@ -243,7 +261,7 @@ index e42a4fb..19f254f 100644
                      input::Intent::Background(rgb) => {
                          let changed = appearance_probe.on_background(rgb, Instant::now());
                          theme = appearance_probe.theme();
-@@ -6681,7 +6743,11 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
+@@ -6681,7 +6752,11 @@ pub fn run(session: String, repo: &Path, options: OpenOptions<'_>) -> Result<()>
          let _ = layer::save_bounds(&bounds_file, bounds);
      }
      stop.store(true, Ordering::Relaxed);
@@ -256,6 +274,71 @@ index e42a4fb..19f254f 100644
  }
  
  #[cfg(test)]
+diff --git a/crates/cli/src/git_workspace/ops.rs b/crates/cli/src/git_workspace/ops.rs
+index 4d986ca..a2f30e4 100644
+--- a/crates/cli/src/git_workspace/ops.rs
++++ b/crates/cli/src/git_workspace/ops.rs
+@@ -1599,9 +1599,13 @@ fn load_diff(
+ /// One background reader thread per pane; reads never run on the render
+ /// loop. The writer is separate, so reads keep working during writes.
+ /// Blame and filtered graph pages run on their own workers so a slow query
+-/// never delays other reads.
++/// never delays other reads. The diff on screen has one too: it is what the
++/// user waits for. The side reads share one for the opposite reason: amend
++/// facts, the operation banner and agent links can come after the content.
+ pub struct GitReader {
+     tx: mpsc::Sender<ReadJob>,
++    side_tx: mpsc::Sender<ReadJob>,
++    diff_tx: mpsc::Sender<ReadJob>,
+     blame_tx: mpsc::Sender<ReadJob>,
+     graph_tx: mpsc::Sender<ReadJob>,
+     commit_target: std::sync::Arc<std::sync::Mutex<Option<Oid>>>,
+@@ -1619,6 +1623,8 @@ impl GitReader {
+     {
+         let runner = std::sync::Arc::new(runner);
+         let (tx, job_rx) = mpsc::channel::<ReadJob>();
++        let (side_tx, side_job_rx) = mpsc::channel::<ReadJob>();
++        let (diff_tx, diff_job_rx) = mpsc::channel::<ReadJob>();
+         let (blame_tx, blame_job_rx) = mpsc::channel::<ReadJob>();
+         let (graph_tx, graph_job_rx) = mpsc::channel::<ReadJob>();
+         let (result_tx, rx) = mpsc::channel::<ReadResult>();
+@@ -1653,6 +1659,16 @@ impl GitReader {
+             std::sync::Arc::clone(&runner),
+             std::sync::Arc::clone(&commit_target),
+         );
++        spawn_worker(
++            side_job_rx,
++            std::sync::Arc::clone(&runner),
++            std::sync::Arc::clone(&commit_target),
++        );
++        spawn_worker(
++            diff_job_rx,
++            std::sync::Arc::clone(&runner),
++            std::sync::Arc::clone(&commit_target),
++        );
+         spawn_worker(
+             blame_job_rx,
+             std::sync::Arc::clone(&runner),
+@@ -1661,6 +1677,8 @@ impl GitReader {
+         spawn_worker(graph_job_rx, runner, std::sync::Arc::clone(&commit_target));
+         Self {
+             tx,
++            side_tx,
++            diff_tx,
+             blame_tx,
+             graph_tx,
+             commit_target,
+@@ -1683,6 +1701,10 @@ impl GitReader {
+                 self.set_commit_target(Some(oid.clone()));
+                 self.tx.send(job).is_ok()
+             }
++            ReadJob::AmendStatus { .. }
++            | ReadJob::OperationStatus { .. }
++            | ReadJob::AgentSnapshot { .. } => self.side_tx.send(job).is_ok(),
++            ReadJob::Diff { .. } => self.diff_tx.send(job).is_ok(),
+             ReadJob::Blame { .. } => self.blame_tx.send(job).is_ok(),
+             ReadJob::GraphPage { filter, .. } if filter.is_active() => {
+                 self.graph_tx.send(job).is_ok()
 diff --git a/crates/cli/src/git_workspace/state.rs b/crates/cli/src/git_workspace/state.rs
 index 2249f18..ee676d5 100644
 --- a/crates/cli/src/git_workspace/state.rs
@@ -406,6 +489,46 @@ index dcf800b..941c26a 100644
                                      b"\x1b[5~" => Some(Key::PageUp),
                                      b"\x1b[6~" => Some(Key::PageDown),
                                      _ => None,
+diff --git a/crates/cli/src/panel/git_view.rs b/crates/cli/src/panel/git_view.rs
+index 546dc65..72ccabd 100644
+--- a/crates/cli/src/panel/git_view.rs
++++ b/crates/cli/src/panel/git_view.rs
+@@ -934,6 +934,8 @@ pub struct PanelGitShared {
+     pub root: Option<PathBuf>,
+     /// Latest repository header.
+     pub header: GitHeader,
++    /// The repository that header describes.
++    pub repo: Option<rex_explorer_core::git::repo::RepositoryContext>,
+     /// Tab3's WORKTREES section is visible and expanded.
+     pub worktrees_active: bool,
+ }
+@@ -955,6 +957,7 @@ pub struct PanelGitWorker {
+ impl PanelGitWorker {
+     pub fn spawn(
+         session_id: Option<String>,
++        pinned_root: Option<PathBuf>,
+         shared: Arc<Mutex<PanelGitShared>>,
+         wake: mpsc::Sender<PanelInput>,
+         stop: Arc<AtomicBool>,
+@@ -997,7 +1000,9 @@ impl PanelGitWorker {
+                     )
+                 };
+                 cache.set_worktrees_active(worktrees_active);
+-                let live_root = if refresh_root {
++                let live_root = if pinned_root.is_some() {
++                    Some(pinned_root.clone())
++                } else if refresh_root {
+                     Some(crate::panel::viewer_bridge::live_terminal_dir(
+                         session_id.as_deref(),
+                     ))
+@@ -1022,6 +1027,7 @@ impl PanelGitWorker {
+                     guard.live_root = live_root;
+                     guard.root = root;
+                     guard.header = header;
++                    guard.repo = cache.ctx.clone();
+                     changed
+                 };
+                 if changed && wake.send(PanelInput::Wake).is_err() {
 diff --git a/crates/cli/src/panel/input.rs b/crates/cli/src/panel/input.rs
 index a5de2b5..efe7f3b 100644
 --- a/crates/cli/src/panel/input.rs
@@ -513,7 +636,7 @@ index a5de2b5..efe7f3b 100644
 +    })
 +}
 diff --git a/crates/cli/src/panel/run.rs b/crates/cli/src/panel/run.rs
-index 4e11bbc..d118430 100644
+index 4e11bbc..87742ea 100644
 --- a/crates/cli/src/panel/run.rs
 +++ b/crates/cli/src/panel/run.rs
 @@ -20,6 +20,8 @@ pub struct PanelRunOptions<'a> {
@@ -533,7 +656,67 @@ index 4e11bbc..d118430 100644
          side,
          initial_view,
          files_size,
-@@ -882,7 +885,12 @@ pub(crate) fn run_panel_with_client(
+@@ -498,7 +501,9 @@ pub(crate) fn run_panel_with_client(
+                 let history_slot: std::sync::Arc<
+                     std::sync::Mutex<Option<crate::history::HistoryFeed>>,
+                 > = std::sync::Arc::new(std::sync::Mutex::new(None));
+-                {
++                // The scan reads every transcript on disk, for a section that the floated
++                // Git and Files views do not have.
++                if !float {
+                     let slot = history_slot.clone();
+                     let stop_bg = stop.clone();
+                     let wake = input_tx.clone();
+@@ -607,6 +612,12 @@ pub(crate) fn run_panel_with_client(
+                 let mut ready_plugin_actions: Vec<ReadyPluginAction> = Vec::new();
+                 // Tab3/Files repository resolution and the Git header probe run
+                 // on a background worker; the render loop only reads its snapshot.
++                // A floated panel shows the directory it was opened in. The search for
++                // the focused pane would find the float itself, then any neighbour.
++                let pinned_root = float.then(std::env::current_dir).transpose()?;
++                if float {
++                    crate::viewer::warm_up_highlighting();
++                }
+                 let git_shared: std::sync::Arc<std::sync::Mutex<super::git_view::PanelGitShared>> =
+                     std::sync::Arc::new(std::sync::Mutex::new(
+                         super::git_view::PanelGitShared::default(),
+@@ -616,11 +627,15 @@ pub(crate) fn run_panel_with_client(
+                     let mut guard = git_shared.lock().unwrap_or_else(|e| e.into_inner());
+                     guard.project_ref = initial_project.clone();
+                     guard.fallback_root = project_root(registry, initial_project.as_deref());
+-                    guard.root = workspace_root(registry, initial_project.as_deref(), session_id)
+-                        .or_else(|| std::env::current_dir().ok());
++                    guard.root = match &pinned_root {
++                        Some(root) => Some(root.clone()),
++                        None => workspace_root(registry, initial_project.as_deref(), session_id)
++                            .or_else(|| std::env::current_dir().ok()),
++                    };
+                 }
+                 let git_worker = super::git_view::PanelGitWorker::spawn(
+                     session_id.map(str::to_string),
++                    pinned_root,
+                     git_shared.clone(),
+                     input_tx.clone(),
+                     stop.clone(),
+@@ -832,7 +847,16 @@ pub(crate) fn run_panel_with_client(
+                     // the redraw itself is width-agnostic (home-anchored), so
+                     // it stays correct even when the pane's reported width
+                     // disagrees with its real rendering width.
+-                    let rule_width = panel_rule_width().unwrap_or(DIVIDER_WIDTH);
++                    // Asking Rex for the width starts two commands on every pass, two
++                    // passes to a key. It guards against a split whose pty lags; a
++                    // floating pane has none, so its terminal's own size will do.
++                    let rule_width = if float {
++                        crate::viewer::terminal_size()
++                            .map(|(_, cols)| cols.saturating_sub(1).max(1))
++                    } else {
++                        panel_rule_width()
++                    }
++                    .unwrap_or(DIVIDER_WIDTH);
+                     let project_ref = effective(&explicit_ref);
+                     {
+                         let mut guard = git_shared.lock().unwrap_or_else(|e| e.into_inner());
+@@ -882,7 +906,12 @@ pub(crate) fn run_panel_with_client(
                              git_worker.trigger();
                          }
                      }
@@ -547,7 +730,7 @@ index 4e11bbc..d118430 100644
                          session_refresh.sessions(session_id, data_dir)
                      } else {
                          list_sessions(session_id)
-@@ -1134,6 +1142,8 @@ pub(crate) fn run_panel_with_client(
+@@ -1134,6 +1163,8 @@ pub(crate) fn run_panel_with_client(
                      }
                      let entries = selectable_entries(&frame);
                      let mut needs_redraw = false;
@@ -556,7 +739,7 @@ index 4e11bbc..d118430 100644
                      let mut actions: Vec<crate::mouse::PanelInput> = Vec::new();
                      for input in pending {
                          match input {
-@@ -1180,6 +1190,13 @@ pub(crate) fn run_panel_with_client(
+@@ -1180,6 +1211,13 @@ pub(crate) fn run_panel_with_client(
                                      continue;
                                  }
                                  match key {
@@ -570,7 +753,7 @@ index 4e11bbc..d118430 100644
                                      crate::mouse::Key::Up | crate::mouse::Key::Char('k') => {
                                          if !entries.is_empty() {
                                              let current = selected.as_ref().and_then(|sel| {
-@@ -1232,7 +1249,7 @@ pub(crate) fn run_panel_with_client(
+@@ -1232,7 +1270,7 @@ pub(crate) fn run_panel_with_client(
                                              needs_redraw = true;
                                          }
                                      }
@@ -579,7 +762,7 @@ index 4e11bbc..d118430 100644
                                          if let Some(click) = selected
                                              .as_ref()
                                              .and_then(|target| click_for_target(&frame, target))
-@@ -1809,6 +1826,9 @@ pub(crate) fn run_panel_with_client(
+@@ -1809,6 +1847,9 @@ pub(crate) fn run_panel_with_client(
                              },
                          }
                      }
@@ -589,7 +772,7 @@ index 4e11bbc..d118430 100644
                      for input in actions {
                          let crate::mouse::PanelInput::Click(click) = input else {
                              if let crate::mouse::PanelInput::Scroll(direction) = input
-@@ -1865,6 +1885,12 @@ pub(crate) fn run_panel_with_client(
+@@ -1865,6 +1906,12 @@ pub(crate) fn run_panel_with_client(
                          if hit.is_some() {
                              selected = hit.clone();
                          }
@@ -602,7 +785,7 @@ index 4e11bbc..d118430 100644
                          match hit.as_ref() {
                              Some(PanelTarget::Fold { session_id }) => {
                                  if !collapsed.remove(session_id) {
-@@ -2287,6 +2313,40 @@ pub(crate) fn run_panel_with_client(
+@@ -2287,6 +2334,45 @@ pub(crate) fn run_panel_with_client(
                      }
                      // Keep the keyboard selection only while its row is still
                      // on screen; a fold, view change or scroll can remove it.
@@ -625,6 +808,11 @@ index 4e11bbc..d118430 100644
 +                                inputs: &input_rx,
 +                                theme: git_palette.theme(),
 +                                terminate: &TERMINATE,
++                                repo: git_shared
++                                    .lock()
++                                    .unwrap_or_else(|e| e.into_inner())
++                                    .repo
++                                    .clone(),
 +                            }),
 +                        );
 +                        match shown {
@@ -643,3 +831,33 @@ index 4e11bbc..d118430 100644
                      let entries_after = selectable_entries(&frame);
                      if let Some(target) = &selected
                          && !entries_after
+@@ -2373,7 +2459,9 @@ pub(crate) fn run_panel_with_client(
+                                 break;
+                             }
+                             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+-                                if session_refresh.poll(session_id, data_dir) {
++                                // A floated panel lists no sessions, so it must not take
++                                // the lead from a sidebar that does.
++                                if !float && session_refresh.poll(session_id, data_dir) {
+                                     carried.push(crate::mouse::PanelInput::Wake);
+                                     break;
+                                 }
+diff --git a/crates/cli/src/viewer.rs b/crates/cli/src/viewer.rs
+index e81a0b8..63f0e53 100644
+--- a/crates/cli/src/viewer.rs
++++ b/crates/cli/src/viewer.rs
+@@ -167,6 +167,14 @@ struct HighlightDefaults {
+     themes: ThemeSet,
+ }
+ 
++/// Load the syntaxes and themes in the background, so that the first diff does
++/// not wait for them.
++pub(crate) fn warm_up_highlighting() {
++    std::thread::spawn(|| {
++        highlight_defaults();
++    });
++}
++
+ fn highlight_defaults() -> &'static HighlightDefaults {
+     static DEFAULTS: OnceLock<HighlightDefaults> = OnceLock::new();
+     DEFAULTS.get_or_init(|| {

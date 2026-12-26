@@ -23,7 +23,8 @@ rustPlatform.buildRustPackage rec {
   cargoHash = "sha256-SSfQRAVgeGeDUHUTwyBvn58xObFm7ZJLUOd8U6rHsZs=";
 
   # `panel --float`: a file or commit opens in the same pane (Right) and Left goes back, Esc
-  # and q close, and the arrow keys no longer wait about a second for the list of sessions.
+  # and q close. It also starts no commands for a keypress, and reads a diff ahead of the
+  # side information that upstream queues before it.
   patches = [ ./rex-explorer-float.patch ];
 
   buildInputs = [ sqlite ];

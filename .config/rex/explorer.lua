@@ -42,7 +42,10 @@ rex.action({
 	description = "Float Rex Explorer's Git view over the window for the focused pane's repository, or DiffDeck outside one, or close it.",
 	keywords = "git changes commits branches history",
 	run = function(ctx)
-		-- With DiffDeck focused this asks about DiffDeck's own folder, so the key closes it too.
+		local closed = float.close("Rex Explorer", ctx, { ["explorer-git"] = true, diffdeck = true })
+		if closed then
+			return closed
+		end
 		if not git.root("Rex Explorer", float.directory("Rex Explorer", ctx.block_id)) then
 			return diffdeck.toggle(ctx)
 		end
