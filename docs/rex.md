@@ -13,7 +13,7 @@ Rex の設定の置き場所、変更の反映のしかた、エージェント�
 - `.config/rex/settings.lua`：Mac アプリの Settings の値と、それを反映する Apply Settings アクション。
 - `.config/rex/explorer.lua`：Rex Explorer の Git 画面を浮かせて開く Toggle Git Overview アクションと、そのキーの ctrl+q g（「Rex Explorer で変更と履歴を見る」の節）。
 - `.config/rex/diffdeck.lua`：DiffDeck を浮かせて開く Toggle DiffDeck アクション（「DiffDeck で複数のリポジトリの変更を確かめる」の節）。
-- `.config/rex/float.lua`：上の 2 つが使う、プログラムを浮かせて開閉する処理。
+- `.config/rex/float.lua`、`git.lua`：上の 2 つが使う、プログラムを浮かせて開閉する処理と、リポジトリの最上位を求める処理。
 - `.config/rex/themes/shigure-light`、`shigure-dark`：Shigure UI のパレットの 6 色をもとにした配色。Ghostty のテーマ形式で書いてある。
 
 キーと Settings の値は WezTerm の設定に合わせている。
@@ -232,6 +232,7 @@ ctrl+q g を押すと、選んでいるペインのリポジトリの変更、�
 Git 画面は、ウィンドウの上に重ねて浮かせたペインで開く。
 もう一度 ctrl+q g を押すか、Esc か q を押すと閉じる。
 コマンドパレットの Toggle Git Overview も同じ動きをする。
+git で管理していないディレクトリのペインでは、代わりに DiffDeck が開く（次の節）。
 
 ↑ と ↓ で行を選び、→ を押すと、同じペインの中でファイルの差分やコミットの詳細に切り替わる。
 ← か Esc で一覧に戻り、q ならペインごと閉じる。
@@ -256,10 +257,11 @@ Git 画面もこの一覧を読み込んでいたので、パッチで読み込�
 ## DiffDeck で複数のリポジトリの変更を確かめる
 
 Rex Explorer の Git 画面は、git で管理していないディレクトリでは「not a git repository」とだけ表示する。
-複数のリポジトリを置いた親ディレクトリのペインでは、コマンドパレットの Toggle DiffDeck を使う。
-選んでいるペインのディレクトリについて、まだコミットしていない変更を DiffDeck で表示する。
+そのため、複数のリポジトリを置いた親ディレクトリのようなペインで ctrl+q g を押すと、DiffDeck が開く。
+DiffDeck は、その下にあるリポジトリの、まだコミットしていない変更を並べて表示する。
 DiffDeck も、ウィンドウの上に重ねて浮かせたペインで開く。
-もう一度 Toggle DiffDeck を実行するか、DiffDeck で q を押すと閉じる。
+もう一度 ctrl+q g を押すか、DiffDeck で q を押すと閉じる。
+リポジトリの中のペインでも、コマンドパレットの Toggle DiffDeck なら DiffDeck が開く。
 DiffDeck の Esc は、差分を開いているときは一覧に戻り、一覧で押すと DiffDeck を閉じる。
 一覧と差分の行き来には gitui と同じキーも使え、一覧のファイルで → を押すと差分を開き、差分で ← を押すと一覧に戻る。
 g と G は、一覧では先頭と末尾の行へ、差分では先頭と末尾へ移る。
@@ -271,7 +273,7 @@ DiffDeck（<https://github.com/sab1tm/diffdeck>）は渡したディレクトリ
 ファイルが変わるたびに表示を更新し、ファイルには書き込まない。
 上の階層はたどらないので、リポジトリのサブディレクトリを渡すと何も表示しない。
 
-そのため、`diffdeck.lua` のアクションは、ペインで動いているプログラムの作業ディレクトリから git リポジトリの最上位を求めて、DiffDeck に渡す。
+そのため、`diffdeck.lua` は、ペインで動いているプログラムの作業ディレクトリから git リポジトリの最上位を求めて、DiffDeck に渡す。
 サブディレクトリにいても、リポジトリ全体の変更が出る。
 Claude Code のペインでは Claude Code が作業しているリポジトリが、niwashi の worktree のペインではその worktree が対象になる。
 git で管理していないディレクトリのペインでは、そのディレクトリをそのまま渡す。

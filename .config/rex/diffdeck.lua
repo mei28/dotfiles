@@ -33,7 +33,7 @@ rex.action({
 	run = M.toggle,
 })
 
--- No key: ctrl+q g opens Rex Explorer's Git view (explorer.lua). DiffDeck stays in the
--- palette for a folder of several repositories, which that view does not show.
+-- No key of its own: ctrl+q g (explorer.lua) opens Rex Explorer's Git view in a repository and
+-- DiffDeck elsewhere. The palette opens DiffDeck anywhere.
 
 return M

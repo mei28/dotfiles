@@ -1,14 +1,17 @@
 -- Rex Explorer (https://github.com/bingryan/rex-explorer), installed by modules/rex-tools.nix:
 -- the changes, commits and branches of a repository, floated over the window on ctrl+q g.
 -- pkgs/rex-explorer-float.patch gives it DiffDeck's keys: Right opens a file or commit in
--- the same pane, Left goes back, Esc and q close it.
+-- the same pane, Left goes back, Esc and q close it. Outside a repository, such as in a folder
+-- that holds several, the key opens DiffDeck instead, which lists every repository below.
 --
 -- Its own `setup` and `upgrade` commands rewrite init.lua and replace the patched program, so
 -- neither is used here.
 --
 -- This file is not named rex-explorer.lua because the module it loads has that name.
 
+local diffdeck = require("diffdeck")
 local float = require("float")
+local git = require("git")
 
 -- Rex's server does not have the Nix profile on its PATH.
 local PROFILE = os.getenv("HOME") .. "/.nix-profile"
@@ -36,9 +39,13 @@ explorer.setup({
 rex.action({
 	name = "explorer_git_toggle",
 	title = "Toggle Git Overview",
-	description = "Float Rex Explorer's Git view over the window for the focused pane's repository, or close it.",
+	description = "Float Rex Explorer's Git view over the window for the focused pane's repository, or DiffDeck outside one, or close it.",
 	keywords = "git changes commits branches history",
 	run = function(ctx)
+		-- With DiffDeck focused this asks about DiffDeck's own folder, so the key closes it too.
+		if not git.root("Rex Explorer", float.directory("Rex Explorer", ctx.block_id)) then
+			return diffdeck.toggle(ctx)
+		end
 		return float.toggle(ctx, {
 			name = "Rex Explorer",
 			label = "explorer-git",
