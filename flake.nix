@@ -85,7 +85,6 @@
         # Standalone builds for the custom packages (`nix build .#suiko`).
         packages = {
           diffdeck = pkgs.callPackage ./.config/nix/pkgs/diffdeck.nix { };
-          rex-explorer = pkgs.callPackage ./.config/nix/pkgs/rex-explorer.nix { };
           suiko = pkgs.callPackage ./.config/nix/pkgs/suiko.nix { };
           textlint-ja = pkgs.callPackage ./.config/nix/pkgs/textlint-ja { };
         };
