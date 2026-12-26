@@ -10,22 +10,19 @@
 -- action again in the same window, or quitting DiffDeck with q, closes it.
 
 local float = require("float")
+local git = require("git")
 
--- The folder to open DiffDeck at: the top level of the Git repository that holds dir, or
--- dir itself when no repository holds it. Only git's "not a git repository" counts as the
--- latter; any other git failure stops the action.
-local function folder_to_show(dir)
-	local result, err = rex.exec({ "git", "-C", dir, "rev-parse", "--show-toplevel" }, { timeout = 10 })
-	if result == nil then
-		error("DiffDeck: cannot run git: " .. err, 0)
-	end
-	if result.ok then
-		return (result.stdout:gsub("%s+$", ""))
-	end
-	if result.stderr:find("not a git repository", 1, true) then
-		return dir
-	end
-	error("DiffDeck: git rev-parse failed in " .. dir .. ": " .. result.stderr, 0)
+local M = {}
+
+function M.toggle(ctx)
+	return float.toggle(ctx, {
+		name = "DiffDeck",
+		label = "diffdeck",
+		command = function(dir)
+			local root = git.root("DiffDeck", dir) or dir
+			return { "diffdeck", root }, root
+		end,
+	})
 end
 
 rex.action({
@@ -33,17 +30,10 @@ rex.action({
 	title = "Toggle DiffDeck",
 	description = "Float DiffDeck over the window for the focused pane's Git repository, or the repositories below its directory, or close it.",
 	keywords = "git diff changes review",
-	run = function(ctx)
-		return float.toggle(ctx, {
-			name = "DiffDeck",
-			label = "diffdeck",
-			command = function(dir)
-				local root = folder_to_show(dir)
-				return { "diffdeck", root }, root
-			end,
-		})
-	end,
+	run = M.toggle,
 })
 
 -- No key: ctrl+q g opens Rex Explorer's Git view (explorer.lua). DiffDeck stays in the
 -- palette for a folder of several repositories, which that view does not show.
+
+return M

@@ -11,7 +11,8 @@ local BOUNDS = { 0.08, 0.08, 0.84, 0.84 }
 -- whatever runs in it, such as Claude Code in the project it works on.
 -- rex.block.call, not a rex.block(id) handle: the Rex.app build of 2026-12-17 no longer
 -- makes rex.block callable, though Rex's documentation still shows the handle form.
-local function directory(name, block_id)
+-- name is the program that asks, for the error message.
+function M.directory(name, block_id)
 	local process, err = rex.block.call(TERMINAL, "process", { block_id = block_id })
 	if process == nil then
 		error(name .. ": cannot read the pane's process: " .. err, 0)
@@ -55,7 +56,7 @@ function M.toggle(ctx, program)
 		return { closed = open }
 	end
 
-	local command, cwd = program.command(directory(name, ctx.block_id))
+	local command, cwd = program.command(M.directory(name, ctx.block_id))
 	local layer, err = rex.session.new_layer({
 		window_id = window,
 		bounds = BOUNDS,
