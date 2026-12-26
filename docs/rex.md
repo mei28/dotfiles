@@ -7,11 +7,11 @@ Rex の設定の置き場所、変更の反映のしかた、エージェント�
 
 `~/.config` は dotfiles の `.config` へのリンクなので、Rex は dotfiles の中の設定を直接読む。
 
-- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua`、`close.lua`、`settings.lua`、`diffdeck.lua`、`explorer.lua` を読み込むだけにしている。
+- `.config/rex/init.lua`：Rex が最初に読むファイル。`keys.lua`、`close.lua`、`settings.lua`、`diffdeck.lua`、`hiroen.lua` を読み込むだけにしている。
 - `.config/rex/keys.lua`：キーバインド。移せなかった WezTerm のキーは、理由をコメントに残してある。
 - `.config/rex/close.lua`：閉じるキーと、閉じる前に確認するアクション。
 - `.config/rex/settings.lua`：Mac アプリの Settings の値と、それを反映する Apply Settings アクション。
-- `.config/rex/explorer.lua`：Rex Explorer の Git 画面を浮かせて開く Toggle Git Overview アクションと、そのキーの ctrl+q g（「Rex Explorer で変更と履歴を見る」の節）。
+- `.config/rex/hiroen.lua`：hiroen を浮かせて開く Toggle Git Overview アクションと、そのキーの ctrl+q g（「hiroen で変更と履歴を見る」の節）。
 - `.config/rex/diffdeck.lua`：DiffDeck を浮かせて開く Toggle DiffDeck アクション（「DiffDeck で複数のリポジトリの変更を確かめる」の節）。
 - `.config/rex/float.lua`、`git.lua`：上の 2 つが使う、プログラムを浮かせて開閉する処理と、リポジトリの最上位を求める処理。
 - `.config/rex/themes/shigure-light`、`shigure-dark`：Shigure UI のパレットの 6 色をもとにした配色。Ghostty のテーマ形式で書いてある。
@@ -20,7 +20,7 @@ Rex の設定の置き場所、変更の反映のしかた、エージェント�
 配色は例外で、WezTerm の Kanagawa (Gogh) をやめて、2026-12-21 に Rex だけの配色にした。
 Apply Settings はライト用とダーク用を読み込んだあと Color Scheme を auto にするので、macOS の外観に合わせて切り替わる。
 例外は cmd+n（新しいセッション）、ctrl+q n / p（次・前のタブ）、ctrl+q b（サイドバーの表示・非表示）、閉じるキーで、理由は keys.lua と close.lua のコメントに書いてある。
-WezTerm になかったキーとして、ctrl+q g（Rex Explorer の Git 画面）を足した。
+WezTerm になかったキーとして、ctrl+q g（hiroen）を足した。
 Ghostty の設定は古いので、基準にしていない。
 
 prefix は Rex が ctrl+q、Rex の中で動かす tmux と Herdr が ctrl+b である。
@@ -226,43 +226,41 @@ rxsh は手元のアプリのクライアントに `client.host.switch` を送�
 いずれも 2026-12-09 に Rex.app 1.0.1-preview.2 で確かめた。
 同じ日に測ると、セッションを作るときは 3.8 秒、既存のセッションを開くときは 2.5 秒かかった。
 
-## Rex Explorer で変更と履歴を見る
+## hiroen で変更と履歴を見る
 
-ctrl+q g を押すと、選んでいるペインのリポジトリの変更、コミット履歴、ブランチを、Rex Explorer の Git 画面で表示する。
-Git 画面は、ウィンドウの上に重ねて浮かせたペインで開く。
-もう一度 ctrl+q g を押すか、Esc か q を押すと閉じる。
+ctrl+q g を押すと、選んでいるペインのリポジトリの状態を hiroen で表示する。
+hiroen は、ウィンドウの上に重ねて浮かせたペインで開く。
+上から、変更、コミット履歴、ブランチ、worktree の順に並ぶ。
+もう一度 ctrl+q g を押すか、q を押すと閉じる。
 コマンドパレットの Toggle Git Overview も同じ動きをする。
 git で管理していないディレクトリのペインでは、代わりに DiffDeck が開く（次の節）。
 
-↑ と ↓ で行を選び、→ を押すと、同じペインの中でファイルの差分やコミットの詳細に切り替わる。
-← か Esc で一覧に戻り、q ならペインごと閉じる。
-→ は見るだけの操作にしか使えない。
-Fetch · Pull · Push の行、ブランチの切り替え、worktree の作成は、Enter を押すと動く。
-Fetch · Pull · Push と stash の行は、Enter を押すと別のペインを重ねて開く。
-↓ は見えている行までしか進まないので、その下は PageDown で送る。
-f を押すと、同じペインがファイルツリーに切り替わる。
+↑ と ↓ で行を選び、→ を押すと、同じペインの中でファイルの差分、コミットの詳細、ブランチの中身に切り替わる。
+← か Esc で元の行に戻り、一覧で Esc を押すと閉じる。
+Tab は次の見出しに移り、y は選んでいる行のパス、`パス:行`、SHA、ブランチ名のどれかをコピーする。
+worktree の行は一覧だけで、→ を押しても開かない。
 
-Rex Explorer（<https://github.com/bingryan/rex-explorer>）の本体は `modules/rex-tools.nix` が入れる。
-→ と ← の動き、同じペインでの切り替え、Esc と q で閉じる動きは、`pkgs/rex-explorer-float.patch` で足した。
-`float.lua` は、約 0.5 秒かかるログインシェルを通さずに本体を起動する。
-そのため、Git 画面から動かす git やフックが使えるコマンドは、`float.lua` の `PATHS` にある場所のものに限られる。
-版を上げる手順は、`pkgs/rex-explorer.nix` の先頭のコメントにある。
-新しい版でパッチが当たらないとビルドが止まるので、そのときはパッチを作り直す。
-Rex Explorer の `setup` は init.lua を書き換え、`upgrade` はパッチのない本体を入れるので、どちらも使わない。
+hiroen（<https://github.com/mei28/hiroen>）は自作の道具で、リポジトリを読むだけである。
+コミットや fetch などの操作は持たないので、それらはシェルで行う。
+表示は 5 秒おきに読み直し、読み取りに時間のかかるリポジトリでは間隔を延ばす。
+読み直しを待たずに更新するときは r を押す。
 
-Rex Explorer には横に出すサイドバーもあるが、使っていない。
-サイドバーのセッション一覧は、描き直すたびに `rex` を何度も起動し、その間はキーが効かない。
-2026-12-26 に babalab-mac で測ると、↓ を 1 回押すごとに約 1 秒かかった。
-同じセッションでほかの Rex Explorer が動いていると、その結果を使い回すので、この遅さは出ない。
+本体は `flake.nix` の入力 `hiroen` から取り、`modules/rex-tools.nix` が入れる。
+版を上げるときは、次を実行する。
 
-Git 画面でも元は同じ一覧を読み込んでいたので、パッチで読み込まないようにした。
-パッチはほかに、↑ と ↓ のたびに画面の幅を `rex` に尋ねる処理をなくし、差分を関係のない情報より先に読むようにしている。
-遅いと感じたら、PATH の先頭に記録用のスクリプトを置いて、操作ごとに起動するコマンドを数えると原因が見える。
-Rex の外で測ると `REX_BLOCK` がなく、`rex` に尋ねる処理が動かないので、`REX_BLOCK` を渡して測る。
+```sh
+nix flake update hiroen
+just update babalab-mac
+```
+
+hiroen のリポジトリは非公開なので、入力は `git+https` で書き、git の認証を使って取る。
+公開したら、ほかの自作の道具と同じ `github:` の形に直せる。
+git は 2.45.1 以上が要る。
+`float.lua` はログインシェルを通さずに hiroen を起動するので、使われる git は `float.lua` の `PATHS` にある場所のものになる。
 
 ## DiffDeck で複数のリポジトリの変更を確かめる
 
-Rex Explorer の Git 画面は、git で管理していないディレクトリでは「not a git repository」とだけ表示する。
+hiroen は、git で管理していないディレクトリでは理由を出してすぐに終わる。
 そのため、複数のリポジトリを置いた親ディレクトリのようなペインで ctrl+q g を押すと、DiffDeck が開く。
 DiffDeck は、その下にあるリポジトリの、まだコミットしていない変更を並べて表示する。
 DiffDeck も、ウィンドウの上に重ねて浮かせたペインで開く。
