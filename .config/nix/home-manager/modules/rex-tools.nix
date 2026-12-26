@@ -4,11 +4,19 @@
 # Rex itself is not installed here: on macOS it is the Rex app, installed by hand.
 #   diffdeck      uncommitted Git changes of the repositories under a folder, refreshed as files change
 #   rex-explorer  Git view with changes, commits and branches, floated by .config/rex/explorer.lua
-{ config, pkgs, ... }:
+#   hiroen        the state of one repository, read-only: changes, commits, branches, worktrees
+{
+  config,
+  inputs,
+  pkgs,
+  system,
+  ...
+}:
 {
   home.packages = [
     (pkgs.callPackage ../../pkgs/diffdeck.nix { })
     (pkgs.callPackage ../../pkgs/rex-explorer.nix { })
+    inputs.hiroen.packages.${system}.default
   ];
 
   xdg.configFile."rex".source =

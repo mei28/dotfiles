@@ -29,6 +29,12 @@
     bonsai = {
       url = "github:mei28/bonsai";
     };
+    hiroen = {
+      # git+https asks git for the credentials while the repository is private. Once it is
+      # public, "github:mei28/hiroen" does. Only babalab-mac uses it, and nix fetches an input
+      # when something uses it, so CI and the other hosts need no access.
+      url = "git+https://github.com/mei28/hiroen";
+    };
     kasane = {
       url = "github:mei28/kasane";
     };
