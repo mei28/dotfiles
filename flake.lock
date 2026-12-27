@@ -170,11 +170,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1798333950,
-        "narHash": "sha256-KBgnv4y9Iv/E4KqFJ+ziTimRTT3p7nirJLr7GFvIvJ8=",
+        "lastModified": 1798353948,
+        "narHash": "sha256-Um+zW+Bj2h8ZrO6Do488GbQ8YiY+p+hGjoKoToe1o5o=",
         "ref": "refs/heads/main",
-        "rev": "d60527b6dc722dd7e5a951c3726f9a4bc7fb5d77",
-        "revCount": 31,
+        "rev": "92bcf43eda8c00f4c8b1c91c07ee4bbc0e667a18",
+        "revCount": 50,
         "type": "git",
         "url": "https://github.com/mei28/hiroen"
       },
