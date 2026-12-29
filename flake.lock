@@ -170,17 +170,17 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1798434862,
-        "narHash": "sha256-aMJYWaZXDbXjPz5s4lcqN9ge/UTs9fmCbjl35kHOSrM=",
-        "ref": "refs/heads/main",
-        "rev": "d920b331b082a6e8ca1011de7be9f42e56cf57ea",
-        "revCount": 53,
-        "type": "git",
-        "url": "https://github.com/mei28/hiroen"
+        "lastModified": 1798532857,
+        "narHash": "sha256-6fbZJkQtJqsAGmWQRCTcIkZpc3jwmuaevyYNhm/IRHQ=",
+        "owner": "mei28",
+        "repo": "hiroen",
+        "rev": "053397e740625bcd6a0e19fc7b9cd20e30c67519",
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "https://github.com/mei28/hiroen"
+        "owner": "mei28",
+        "repo": "hiroen",
+        "type": "github"
       }
     },
     "home-manager": {

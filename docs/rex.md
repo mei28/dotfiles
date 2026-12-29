@@ -253,8 +253,6 @@ nix flake update hiroen
 just update babalab-mac
 ```
 
-hiroen のリポジトリは非公開なので、入力は `git+https` で書き、git の認証を使って取る。
-公開したら、ほかの自作の道具と同じ `github:` の形に直せる。
 git は 2.45.1 以上が要る。
 `float.lua` はログインシェルを通さずに hiroen を起動するので、使われる git は `float.lua` の `PATHS` にある場所のものになる。
 
