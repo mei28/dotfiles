@@ -1,0 +1,8 @@
+# hiroen's settings. Every setting and its standard value is in
+# https://github.com/mei28/hiroen#all-settings
+# hiroen reads this file when it opens, and does not open while there is a mistake in it.
+
+# An action has only the keys of its line, so the standard ones are repeated.
+[keys]
+down = ["down", "j", "ctrl+n"]
+up = ["up", "k", "ctrl+p"]

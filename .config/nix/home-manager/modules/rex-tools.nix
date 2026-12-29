@@ -4,7 +4,7 @@
 # Rex itself is not installed here: on macOS it is the Rex app, installed by hand.
 #   diffdeck  uncommitted Git changes of the repositories under a folder, refreshed as files change
 #   hiroen    the state of one repository, read-only: changes, commits, branches, worktrees,
-#             floated by .config/rex/hiroen.lua
+#             floated by .config/rex/hiroen.lua, with its keys in .config/hiroen
 {
   config,
   inputs,
@@ -20,4 +20,6 @@
 
   xdg.configFile."rex".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/rex";
+  xdg.configFile."hiroen".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/hiroen";
 }

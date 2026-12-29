@@ -61,6 +61,7 @@ package-lock.json
 !.config/cmux/
 !.config/ghostty/
 !.config/herdr/
+!.config/hiroen/
 !.config/kanata/
 !.config/karabiner/
 !.config/marimo/
