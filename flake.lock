@@ -170,11 +170,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1798548593,
-        "narHash": "sha256-CEhzepFJSJhoKUDOStKH1rl6Brx0FKrPMNKwpBzHMVM=",
+        "lastModified": 1798624124,
+        "narHash": "sha256-OdzQVmd2zc+7ZI7+pXSiY78Xdb5bz+E8MJeonJ1qV1o=",
         "owner": "mei28",
         "repo": "hiroen",
-        "rev": "161f643d2ad5c1dffc1ee91ad348df5cb4590f23",
+        "rev": "af0d9f89e12da5e29124ec1226cbc63bfbf20277",
         "type": "github"
       },
       "original": {
