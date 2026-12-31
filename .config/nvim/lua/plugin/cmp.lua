@@ -11,7 +11,9 @@ local spec = {
 	{ "hrsh7th/cmp-nvim-lsp", event = "InsertEnter" },
 	{ "hrsh7th/cmp-buffer", event = "InsertEnter" },
 	{ "hrsh7th/cmp-path", event = "InsertEnter" },
-	{ "hrsh7th/cmp-nvim-lsp-signature-help", event = "InsertEnter" },
+	-- Disabled: it calls client.request() without self, which errors on Neovim 0.14 after "(" or ",".
+	-- Restore this line and the source below once upstream merges PR #56 or #60.
+	-- { "hrsh7th/cmp-nvim-lsp-signature-help", event = "InsertEnter" },
 	{ "yutkat/cmp-mocword", event = "InsertEnter" },
 	{ "hrsh7th/cmp-cmdline", event = "ModeChanged" },
 	{ "ray-x/cmp-treesitter", event = "InsertEnter" },
@@ -120,7 +122,7 @@ function cmp_setup()
 			{ name = "mocword" },
 			{ name = "nvim_lsp" },
 			{ name = "path" },
-			{ name = "nvim_lsp_signature_help" },
+			-- { name = "nvim_lsp_signature_help" }, -- disabled with its plugin above
 			{ name = "treesitter" },
 			{ name = "emoji" },
 			-- { name = 'obsidian' },
