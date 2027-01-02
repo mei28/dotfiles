@@ -16,8 +16,9 @@
   # systemsetup calls above.
   #
   # This is the backstop, not the mechanism: holding work across a lock is the
-  # job of .hammerspoon/caffeine.lua (automatic) and `cafwake` (manual), both of
-  # which assert PreventUserIdleSystemSleep and override these timers entirely.
+  # job of .hammerspoon/caffeine.lua (automatic, AC only) and `cafwake` (manual),
+  # both of which assert PreventUserIdleSystemSleep and override these timers
+  # entirely. On battery a locked screen sleeps on the timer below.
   system.activationScripts.postActivation.text = ''
     echo "configuring battery power..." >&2
     pmset -b sleep 30

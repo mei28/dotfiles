@@ -10,8 +10,9 @@
 # display on AC.
 #
 # Hammerspoon (.hammerspoon/caffeine.lua) does the same thing automatically on
-# screen lock. These two are independent assertions and stack harmlessly; cafwake
-# covers the case of a long job running while the screen stays unlocked.
+# screen lock, but only on AC power. These two are independent assertions and
+# stack harmlessly; cafwake covers a long job running while the screen stays
+# unlocked, or on battery.
 
 CAFWAKE_DEFAULT_DURATION="${CAFWAKE_DEFAULT_DURATION:-12h}"
 
@@ -92,8 +93,9 @@ Limits:
 
 See also:
   caf <command> [args...]   Hold only while that command runs.
-  Locking the screen holds automatically (.hammerspoon/caffeine.lua), so
-  cafwake is for jobs that run while the screen stays unlocked.
+  Locking the screen on AC power holds automatically
+  (.hammerspoon/caffeine.lua), so cafwake is for jobs that run while the
+  screen stays unlocked, or on battery.
 HELP
 }
 
